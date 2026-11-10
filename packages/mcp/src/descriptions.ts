@@ -29,6 +29,8 @@ export const COMMAND_DESCRIPTIONS: Record<string, string> = {
   'core/review.revoke': "Withdraw a version's approval.",
   'core/timeline.set-clip-audio':
     "Turn a clip's own sound on or off (off by default; music and effects carry a trailer), with a gain and optional J-cut lead and L-cut lag (flicks, at most one second).",
+  'core/timeline.set-fade':
+    'Fade a card or effect (graphic item) in and out: lengths in flicks, 0 and 0 removes the fade. A rebuild of the cut keeps it.',
   'core/timeline.set-effects':
     'Set the finishing effects on a picture item by hand (effect ids from effects_list). A rebuild of the cut keeps them.',
   'core/storyboard.add-sfx-cue':

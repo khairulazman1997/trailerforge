@@ -22,10 +22,13 @@ import {
   F,
   applySourceEdit,
   canTrim,
+  cardUnder,
   deltaToBeat,
+  fadeNow,
   fitSourceIn,
   fadeOutOf,
   heldPastEnd,
+  matchCardFade,
   musicLengthPlan,
   captionAt,
   kindLabel,
@@ -590,6 +593,8 @@ function Inspector({
           held={heldPastEnd(item, item.kind === 'clip' ? lengthOf(item.assetId) : null)}
         />
       )}
+
+      {item.kind === 'graphic' && <FadeControl key={item.id} id={id} item={item} locked={locked} />}
 
       <h3>Trim</h3>
       <label className="field inline">
@@ -1471,6 +1476,91 @@ function LengthControl({
         <p className="muted" data-testid="cut-held">
           The recording ends {(held / F).toFixed(2)} s before this clip does: its last frame holds
           still for that time. Pick an earlier start in the source, or another take, to fill it.
+        </p>
+      )}
+      {note && (
+        <p className="banner warn" role="status">
+          {note}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * A card's or effect's fade in and out, drawn by the renderer over the graphic's own animation.
+ * "Match the card under it" makes an effect fade with the end slate (or any card) below it.
+ */
+function FadeControl({ id, item, locked }: { id: string; item: TimelineItem; locked: boolean }) {
+  const store = useStore();
+  const view = useAppState((s) => s.projects[id])!;
+  const tl = view.project.timelines.find((t) => t.id === TIMELINE_ID)!;
+  const fade = fadeNow(item);
+  const card = cardUnder(tl, item);
+  const [note, setNote] = useState('');
+  const set = (next: { in: number; out: number }) => {
+    if (next.in + next.out > item.duration)
+      return setNote(`The two fades together can be at most ${(item.duration / F).toFixed(2)} s.`);
+    setNote('');
+    if (next.in === fade.in && next.out === fade.out) return;
+    void store.command(id, 'core/timeline.set-fade', {
+      timelineId: tl.id,
+      itemId: item.id,
+      in: next.in,
+      out: next.out,
+    });
+  };
+  const field = (side: 'in' | 'out', label: string) => (
+    <label className="field inline">
+      <span>{label}</span>
+      <input
+        key={`${side}-${fade[side]}`}
+        type="number"
+        min={0}
+        step={0.05}
+        aria-label={`${label} (seconds)`}
+        defaultValue={+(fade[side] / F).toFixed(3)}
+        disabled={locked}
+        onBlur={(e) => {
+          const v = Number(e.target.value);
+          if (e.target.value === '' || !Number.isFinite(v) || v < 0) return;
+          set({ ...fade, [side]: Math.round(v * F) });
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+        }}
+      />
+    </label>
+  );
+  return (
+    <div role="group" aria-label="Fade" className="cut-fade">
+      <h3>Fade</h3>
+      <div className="row">
+        {field('in', 'Fade in')}
+        {field('out', 'Fade out')}
+        {card && (
+          <button
+            type="button"
+            disabled={locked}
+            onClick={() => set(matchCardFade(item, card, tl.frameRate))}
+          >
+            Match the card under it
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={locked || (fade.in === 0 && fade.out === 0)}
+          onClick={() => set({ in: 0, out: 0 })}
+        >
+          No fade
+        </button>
+      </div>
+      {card && (
+        <p className="muted">
+          Under it: {card.item.label ?? 'a card'}, which fades in over {(card.in / F).toFixed(2)} s
+          and out over {(card.out / F).toFixed(2)} s.
         </p>
       )}
       {note && (

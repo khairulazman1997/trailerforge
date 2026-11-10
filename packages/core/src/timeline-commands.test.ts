@@ -206,6 +206,31 @@ describe('core/timeline commands', () => {
     ).toThrow(/placeholder has no sound/);
   });
 
+  it('fades a graphic in and out, removes the fade with 0 and 0, refuses clips and overlong fades', () => {
+    store.dispatch('core/timeline.set', {
+      timeline: {
+        ...cut(),
+        tracks: [
+          ...cut().tracks,
+          { id: 'trk_fx', kind: 'graphics', items: [{ id: 'fx1', kind: 'graphic', start: 0, duration: 4 * F, templateId: 'effectcraft/project' }] },
+        ],
+      },
+    }); // prettier-ignore
+    store.dispatch('core/timeline.set-fade', { ...ref('fx1'), in: F / 2, out: F / 4 });
+    expect(it_('fx1').extensions.core).toMatchObject({ fade: { in: F / 2, out: F / 4 } });
+    expect(isUserEdited(it_('fx1'))).toBe(true);
+    store.dispatch('core/timeline.set-fade', { ...ref('fx1'), in: 0, out: 0 });
+    expect((it_('fx1').extensions.core as { fade?: unknown }).fade).toBeUndefined();
+    store.undo();
+    expect(it_('fx1').extensions.core).toMatchObject({ fade: { in: F / 2, out: F / 4 } });
+    expect(() =>
+      store.dispatch('core/timeline.set-fade', { ...ref('fx1'), in: 3 * F, out: 2 * F }),
+    ).toThrow(/longer than the item/);
+    expect(() =>
+      store.dispatch('core/timeline.set-fade', { ...ref('rc_a'), in: F, out: 0 }),
+    ).toThrow(/only cards and effects/);
+  });
+
   it('set creates or replaces a whole timeline in one undo step', () => {
     expect(tl().name).toBe('Rough cut');
     store.dispatch('core/timeline.set', { timeline: { ...cut(), name: 'Rough cut 2' } });

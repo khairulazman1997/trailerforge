@@ -1,15 +1,18 @@
-import { Timeline } from '@trailerforge/schema';
+import { Timeline, type TimelineItem } from '@trailerforge/schema';
 import { describe, expect, it } from 'vitest';
 import {
   F,
   applySourceEdit,
   canTrim,
   captionAt,
+  cardUnder,
   cutPointFor,
   deltaToBeat,
+  fadeNow,
   fadeOutOf,
   fitSourceIn,
   heldPastEnd,
+  matchCardFade,
   itemAt,
   musicLengthPlan,
   pictureAt,
@@ -302,5 +305,47 @@ describe('music length', () => {
     expect(musicLengthPlan(tl, { ...music, duration: 10 * F }, bars, 11 * F).longer).toBe(11 * F);
     expect(musicLengthPlan(tl, { ...music, duration: 11 * F }, bars, 11 * F).longer).toBeNull();
     expect(musicLengthPlan(tl, music, bars, null).toSongEnd).toBeNull();
+  });
+});
+
+describe('graphic fades', () => {
+  const R = { num: 30, den: 1 };
+  const fr = (n: number) => (n * F) / 30;
+  const slate = { id: 'es', kind: 'graphic', start: fr(300), duration: fr(120), templateId: 'core/end-slate', params: {}, effects: [], extensions: {} } as const; // prettier-ignore
+  const fx = (start: number, dur: number, fade?: object) => ({ id: 'fx', kind: 'graphic', start: fr(start), duration: fr(dur), templateId: 'effectcraft/project', params: {}, effects: [], extensions: fade ? { core: { fade } } : {} }) as const; // prettier-ignore
+  const tlOf = (item: TimelineItem) =>
+    ({ tracks: [
+      { id: 'trk_cards', kind: 'graphics', items: [slate] },
+      { id: 'trk_user_effects', kind: 'graphics', items: [item] },
+    ] }) as unknown as Pick<Timeline, 'tracks'>; // prettier-ignore
+
+  it('finds the card under an effect with the cards’ fade timing', () => {
+    const item = fx(300, 120) as unknown as TimelineItem;
+    const card = cardUnder(tlOf(item), item)!;
+    expect(card.item.id).toBe('es');
+    expect(card.in).toBe(Math.round(0.45 * F));
+    expect(card.out).toBe(Math.round(0.35 * F));
+  });
+
+  it('matches the card: same fades when aligned, less or none when the effect starts later or ends sooner', () => {
+    const card = cardUnder(tlOf(fx(300, 120) as unknown as TimelineItem), fx(300, 120) as unknown as TimelineItem)!; // prettier-ignore
+    const aligned = matchCardFade(fx(300, 120) as unknown as TimelineItem, card, R);
+    expect(aligned).toEqual({ in: fr(14), out: fr(11) }); // 0.45 s ≈ 13.5 → 14 frames, 0.35 s ≈ 10.5 → 11
+    expect(matchCardFade(fx(330, 60) as unknown as TimelineItem, card, R)).toEqual({
+      in: 0,
+      out: 0,
+    });
+    expect(matchCardFade(fx(305, 115) as unknown as TimelineItem, card, R)).toEqual({
+      in: fr(9),
+      out: fr(11),
+    });
+  });
+
+  it('reads the fade an item carries', () => {
+    expect(fadeNow(fx(0, 30) as unknown as TimelineItem)).toEqual({ in: 0, out: 0 });
+    expect(fadeNow(fx(0, 30, { in: fr(5), out: fr(3) }) as unknown as TimelineItem)).toEqual({
+      in: fr(5),
+      out: fr(3),
+    });
   });
 });

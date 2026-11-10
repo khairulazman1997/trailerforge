@@ -17,3 +17,4 @@ export function builtinRegistry(): TemplateRegistry {
   for (const t of builtinTemplates) reg.register(t);
   return reg;
 }
+export { timing as cardFadeTiming } from './common.js';

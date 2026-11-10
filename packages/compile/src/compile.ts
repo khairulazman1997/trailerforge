@@ -16,6 +16,7 @@ import {
   Transition,
   flicksPerFrame,
   flicksToFrames,
+  graphicFadeOf,
   framesToFlicks,
   itemEnd,
   timelineDuration,
@@ -383,6 +384,28 @@ export function compileRender(input: CompileInput): RenderPlan {
     return m.fe - m.cut - (m.fs + m.skip) + m.head + m.tail;
   }
 
+  /**
+   * A graphic's fade (`extensions.core.fade`) on its alpha, for a stream whose first frame is
+   * item frame `lead`. The fade is counted in item frames, so a range render (lead > 0: the
+   * stream is padded back to the item's start, faded, then cut again) matches a full render.
+   */
+  function fadeChain(it: TimelineItem, lead: number): string {
+    const fade = graphicFadeOf(it);
+    if (!fade) return '';
+    const total = Math.round(it.duration / fpf);
+    const fin = Math.min(total, Math.round(fade.in / fpf));
+    const fout = Math.min(total - fin, Math.round(fade.out / fpf));
+    if (!fin && !fout) return '';
+    const pad = Math.max(0, lead);
+    const off = Math.max(0, -lead);
+    return [
+      pad ? `,tpad=start=${pad}:start_mode=clone` : '',
+      fin ? `,fade=t=in:s=${off}:n=${fin}:alpha=1` : '',
+      fout ? `,fade=t=out:s=${off + total - fout}:n=${fout}:alpha=1` : '',
+      pad ? `,trim=start_frame=${pad},setpts=PTS-STARTPTS` : '',
+    ].join('');
+  }
+
   /** Builds one member's stream (handles included); returns its label. */
   function member(m: Member, out: string, fmt: string, opaque: boolean): string {
     const it = m.item;
@@ -405,7 +428,8 @@ export function compileRender(input: CompileInput): RenderPlan {
         startNumber,
       });
       const pre = Math.max(0, -lead);
-      const png = `[${k}:v]settb=${rate.den}/${rate.num},setpts=N,format=${WORK_FMT_ALPHA}${pre ? `,tpad=start=${pre}:start_mode=clone` : ''},tpad=stop_mode=clone:stop=-1,trim=end_frame=${frames},setpts=PTS-STARTPTS`;
+      const raw = `[${k}:v]settb=${rate.den}/${rate.num},setpts=N,format=${WORK_FMT_ALPHA}${pre ? `,tpad=start=${pre}:start_mode=clone` : ''},tpad=stop_mode=clone:stop=-1,trim=end_frame=${frames},setpts=PTS-STARTPTS`;
+      const png = raw + fadeChain(it, lead);
       if (opaque) {
         // On the picture track: over black, so the transitions see an opaque frame.
         chains.push(`${png}[${out}fg]`);

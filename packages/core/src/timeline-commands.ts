@@ -429,6 +429,28 @@ export const setItemEffects = defineCommand({
   },
 });
 
+/**
+ * A graphic's fade in and out (flicks), drawn by the renderer over the graphic's own animation;
+ * 0 and 0 removes it. Together they may not be longer than the item. A rebuild keeps it.
+ */
+export const setGraphicFade = defineCommand({
+  type: 'core/timeline.set-fade',
+  payload: z.strictObject({ ...Ref, in: Flicks, out: Flicks }),
+  label: ({ in: i, out: o }) => (i || o ? 'Change the fade' : 'Remove the fade'),
+  apply: (d, { timelineId, itemId, in: fin, out: fout }) => {
+    const type = 'core/timeline.set-fade';
+    const { item } = find(d, timelineId, itemId, type);
+    if (item.kind !== 'graphic')
+      throw new CommandError(type, 'only cards and effects (graphics) can fade');
+    if (fin + fout > item.duration)
+      throw new CommandError(type, 'the fades together are longer than the item');
+    const core = item.extensions.core as Record<string, unknown> | undefined;
+    if (fin || fout) item.extensions.core = { ...core, fade: { in: fin, out: fout } };
+    else if (core) delete core.fade;
+    markEdited(item);
+  },
+});
+
 /** J and L offsets are capped at one second (the compiler caps them too). */
 const AudioOffset = Flicks.max(FLICKS_PER_SECOND);
 
@@ -497,6 +519,7 @@ export const timelineCommands = [
   setItemEffects,
   setTransition,
   setClipAudio,
+  setGraphicFade,
   deleteItem,
   setTrackLocked,
 ] as unknown as readonly CommandDef<unknown>[];

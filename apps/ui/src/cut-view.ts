@@ -1,7 +1,8 @@
-import { evaluateNumber, evaluateVector } from '@trailerforge/graphics';
+import { cardFadeTiming, evaluateNumber, evaluateVector } from '@trailerforge/graphics';
 import {
   FLICKS_PER_SECOND,
   flicksPerFrame,
+  graphicFadeOf,
   itemEnd,
   type Rate,
   type Timeline,
@@ -307,4 +308,57 @@ export function musicLengthPlan(
     toSongEnd: Number.isFinite(max) ? max : null,
     pictureEnd,
   };
+}
+
+// -- graphic fades --------------------------------------------------------------------------------
+
+/** Tracks the user adds effects on (`trk_user_*`): a card under them is what they fade with. */
+const isUserTrack = (trackId: string) => trackId.startsWith('trk_user_');
+
+/**
+ * The built-in card under a graphic (an effect over an end slate, say): the graphic on another,
+ * non-user track that overlaps it the most, or null. Its fade is the cards' own timing.
+ */
+export function cardUnder(
+  tl: Pick<Timeline, 'tracks'>,
+  item: TimelineItem,
+): { item: TimelineItem; in: number; out: number } | null {
+  let best: TimelineItem | null = null;
+  let bestOverlap = 0;
+  for (const track of tl.tracks) {
+    if (isUserTrack(track.id) || track.items.some((i) => i.id === item.id)) continue;
+    for (const c of track.items) {
+      if (c.kind !== 'graphic' || !c.templateId.startsWith('core/')) continue;
+      const overlap = Math.min(itemEnd(c), itemEnd(item)) - Math.max(c.start, item.start);
+      if (overlap > bestOverlap) [best, bestOverlap] = [c, overlap];
+    }
+  }
+  if (!best) return null;
+  const t = cardFadeTiming(best.duration);
+  return { item: best, in: t.inF, out: t.outF };
+}
+
+/**
+ * A fade for `item` that follows the card under it: fully visible only while the card is, ramping
+ * over the card's fade-in at the start and down over its fade-out at the end, on the frame grid.
+ * When the item starts later or ends earlier than the card's fades, that side needs no fade.
+ */
+export function matchCardFade(
+  item: TimelineItem,
+  card: { item: TimelineItem; in: number; out: number },
+  rate: Rate,
+): { in: number; out: number } {
+  const fpf = flicksPerFrame(rate);
+  const frames = (v: number) => Math.max(0, Math.round(v / fpf)) * fpf;
+  const fin = Math.min(item.duration, frames(card.item.start + card.in - item.start));
+  const fout = Math.min(
+    item.duration - fin,
+    frames(itemEnd(item) - (itemEnd(card.item) - card.out)),
+  );
+  return { in: fin, out: fout };
+}
+
+/** The fade a graphic carries now, in flicks (0 and 0 when it has none). */
+export function fadeNow(item: TimelineItem): { in: number; out: number } {
+  return graphicFadeOf(item) ?? { in: 0, out: 0 };
 }

@@ -306,6 +306,40 @@ describe('transitions, effects and graphics', { timeout: 120_000 }, () => {
     expect(red(px(15, 140))).toBe(false);
   });
 
+  it('fades a graphic in and out by its fade, counted in item frames, also in a range', () => {
+    const fade = { in: f30(4), out: f30(4) };
+    const t = Timeline.parse({
+      ...tl([], RES),
+      tracks: [
+        { id: 'trk_v', kind: 'video', items: [{ id: 'c1', kind: 'clip', start: 0, duration: f30(30), assetId: 'r', sourceIn: 0 }] },
+        { id: 'trk_g', kind: 'graphics', items: [{ id: 'g1', kind: 'graphic', start: f30(10), duration: f30(10), templateId: 'core/title-card', extensions: { core: { fade } } }] },
+      ],
+    }); // prettier-ignore
+    const graphics = new Map([['g1', cardFrames('half-red', 10)]]);
+    const sources = new Map([['r', ramp]]);
+    const { raw, plan } = render(t, sources, { pix: 'rgb24', graphics });
+    expect(plan.filtergraph).toContain('fade=t=in');
+    const redAt = (buf: Buffer, f: number) => buf[f * FB + (45 * 160 + 20) * 3]!;
+    const reds = Array.from({ length: 30 }, (_, f) => redAt(raw, f));
+    // Fading in over item frames 0–3 (timeline 10–13), fully there 14–15, out over 16–19.
+    for (let f = 11; f <= 13; f++) expect(reds[f]!, `in ${f}`).toBeGreaterThan(reds[f - 1]!);
+    expect(reds[14]).toBeGreaterThan(200);
+    expect(reds[15]).toBeGreaterThan(200);
+    for (let f = 17; f <= 19; f++) expect(reds[f]!, `out ${f}`).toBeLessThan(reds[f - 1]!);
+    expect(reds[19]).toBeLessThan(reds[14]!);
+    // A range that starts inside the card (and inside its fade) matches the full render.
+    const part = render(t, sources, {
+      pix: 'rgb24',
+      graphics,
+      range: { start: 12, frames: 7 },
+    }).raw;
+    for (let i = 0; i < 7; i++)
+      expect(part.subarray(i * FB, (i + 1) * FB).equals(raw.subarray((12 + i) * FB, (13 + i) * FB)), `range frame ${i}`).toBe(true); // prettier-ignore
+    // Without a fade the graph has none.
+    const plain = compileRender({ timeline: Timeline.parse({ ...t, tracks: [t.tracks[0], { ...t.tracks[1]!, items: [{ ...t.tracks[1]!.items[0]!, extensions: {} }] }] }), sources, graphics }); // prettier-ignore
+    expect(plain.filtergraph).not.toContain('fade=t=');
+  });
+
   it('a shot can cross into a card on another track', () => {
     const t = Timeline.parse({
       ...tl([], RES),

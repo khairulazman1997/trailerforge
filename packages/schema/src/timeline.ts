@@ -260,3 +260,39 @@ export function refitFadeOut(
   const all = [...keep, ...tail];
   return all.length ? { keyframes: all } : level;
 }
+
+/** How long a graphic fades in and out, in flicks (`extensions.core.fade` of a graphic item). */
+export interface GraphicFade {
+  in: number;
+  out: number;
+}
+
+/**
+ * The fade a graphic item carries, cleaned up: whole non-negative flicks, the two together never
+ * longer than the item; undefined when it has none (no fade = fully visible from end to end).
+ */
+export function graphicFadeOf(item: TimelineItem): GraphicFade | undefined {
+  if (item.kind !== 'graphic') return undefined;
+  const raw = (item.extensions.core as { fade?: Partial<GraphicFade> } | undefined)?.fade;
+  if (!raw || typeof raw !== 'object') return undefined;
+  const len = (v: unknown) =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0;
+  const fin = Math.min(len(raw.in), item.duration);
+  const fout = Math.min(len(raw.out), item.duration - fin);
+  if (fin + fout === 0) return undefined;
+  return { in: fin, out: fout };
+}
+
+/** A graphic's opacity (0..1) at `t` flicks into the item, from its fade (linear, like the render). */
+export function graphicFadeOpacity(
+  fade: GraphicFade | undefined,
+  duration: number,
+  t: number,
+): number {
+  if (!fade) return 1;
+  let o = 1;
+  if (fade.in > 0 && t < fade.in) o = Math.min(o, Math.max(0, t / fade.in));
+  if (fade.out > 0 && t > duration - fade.out)
+    o = Math.min(o, Math.max(0, (duration - t) / fade.out));
+  return o;
+}
