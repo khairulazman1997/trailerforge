@@ -25,3 +25,12 @@ export const WINDOW_PREFERENCES = {
   webSecurity: true,
   allowRunningInsecureContent: false,
 } as const;
+
+/**
+ * Permission requests the window may grant: only fullscreen (a video's own fullscreen button,
+ * which Electron asks for as a permission). Camera, microphone, notifications, location and the
+ * rest are always refused.
+ */
+export function isAllowedPermission(permission: string): boolean {
+  return permission === 'fullscreen';
+}

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, shell } from 'electron';
 import { menuTemplate } from './packaged-env.js';
 import { startDesktop, type DesktopHost, type WindowLike } from './desktop.js';
-import { WINDOW_PREFERENCES } from './window-policy.js';
+import { isAllowedPermission, WINDOW_PREFERENCES } from './window-policy.js';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 
@@ -16,8 +16,11 @@ function createWindow(): WindowLike {
     title: 'TrailerForge',
     webPreferences: { ...WINDOW_PREFERENCES, preload: join(here, '..', 'preload.cjs') },
   });
-  // No camera, microphone, notifications, etc.; no embedded <webview>s.
-  win.webContents.session.setPermissionRequestHandler((_wc, _perm, done) => done(false));
+  // Fullscreen for the video players only; no camera, microphone, notifications, etc.; no
+  // embedded <webview>s.
+  win.webContents.session.setPermissionRequestHandler((_wc, perm, done) =>
+    done(isAllowedPermission(perm)),
+  );
   win.webContents.on('will-attach-webview', (event) => event.preventDefault());
   return {
     load: (url) => win.loadURL(url),
