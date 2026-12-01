@@ -91,3 +91,11 @@ For a real 3D flyover, make it in Google Earth Studio, export an MP4 and use it 
 ## Credits
 
 Any tag takes `credit="…"`: a small source line in the top corner while it is on screen, eg. `[image aerial.jpg credit="Photo: Bob Tan, CC BY-SA 4.0"]`.
+
+## Infographics
+
+- `[facts "Also known as: Pulau Tembakul; Area: 0.085 km²; Find it: 5.6 km south of the city" photo=aerial.jpg photo2=turtle.jpg | Kusu Island]`: a profile page; facts come in one by one as they are said (entries are split by `;`, so values may hold commas).
+- `[timeline "1923: The temple is built; 2022: A fire and rebuilding"]`: dated events lighting up in turn.
+- `[date "1923"]`: a date stamped on the screen (a rubber stamp in scrapbook).
+- `[stat 18 unit=stalls | Hawker centre]` counts up; `[bars "Singapore: 735; Kusu: 0.085" unit=km²]` compares.
+- `[end title=Majulah logo=logo.png | Play the Prologue free / on Steam]` closes.

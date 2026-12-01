@@ -1,0 +1,9 @@
+# Infographics: facts page, timeline, date stamp, stat, bars, end card. frames examples/infographics.short [--style plain]
+@title Infographics
+@source art = ../public/local
+[facts "Also known as: Pulau Tembakul; Area: 0.085 km²; Find it: 5.6 km south of mainland Singapore" photo=art/aerial.jpg photo2=art/tortoise.jpg | Kusu Island] It is also called Pulau Tembakul, it covers less than a tenth of a square kilometre, and it sits just south of the city.
+[timeline "1923: The temple is built; 1975: Land is reclaimed; 2022: A fire and rebuilding"] The temple went up in 1923, the island grew in the seventies, and it was rebuilt after a fire in 2022.
+[image art/aerial.jpg] [date "1923"] It all started more than a century ago.
+[stat 18 unit=stalls | Hawker centre] Its hawker centre has eighteen stalls.
+[bars "Singapore: 735; Sentosa: 5; Kusu: 0.085" unit=km² | Size] Compared with the rest of Singapore, it is tiny.
+[end for=3 title=Majulah | Play the Prologue free / on Steam]

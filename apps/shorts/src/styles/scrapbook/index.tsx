@@ -32,6 +32,7 @@ import {
   type StylePack,
 } from '../contract';
 import { MediaFill, mediaName, useMedia } from '../media';
+import { DateStamp, Facts, Timeline } from './infographics';
 import { staticFile } from 'remotion';
 
 const SERIF = "'DM Serif Display', Georgia, serif";
@@ -629,8 +630,17 @@ export const scrapbook: StylePack = {
     stat: Stat,
     bars: Bars,
     end: End,
+    facts: Facts,
+    timeline: Timeline,
   },
-  overlays: { cutout: Cutout, circle: Circle, arrow: Arrow, box: Box, label: Label },
+  overlays: {
+    cutout: Cutout,
+    circle: Circle,
+    arrow: Arrow,
+    box: Box,
+    label: Label,
+    date: DateStamp,
+  },
   Caption,
   zoomFrames: 8,
 };

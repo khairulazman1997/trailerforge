@@ -161,9 +161,10 @@ function convert(name: string, spec: ArgSpec, raw: string): Converted {
         return fail(`${name} is off the frame: use fractions from 0 to 1`);
       return ok(parts as unknown as ArgValue);
     }
-    case 'list': {
+    case 'list':
+    case 'entries': {
       const items = raw
-        .split(',')
+        .split(spec.type === 'list' && !raw.includes(';') ? ',' : ';')
         .map((x) => x.trim())
         .filter(Boolean);
       return items.length ? ok(items) : fail(`${name} is empty`);

@@ -9,7 +9,9 @@
 
 export type Role = 'screen' | 'overlay' | 'sound' | 'switch';
 
-export type ArgType = 'string' | 'number' | 'seconds' | 'point' | 'rect' | 'list' | 'colour';
+// `entries`: items separated by semicolons (so values may hold commas), eg. "Area: 0.085 km²; Also: Peak Island"
+export type ArgType =
+  'string' | 'number' | 'seconds' | 'point' | 'rect' | 'list' | 'entries' | 'colour';
 
 export type ArgSpec = {
   type: ArgType;
@@ -107,6 +109,23 @@ export const TAGS = {
     },
     doc: 'A map on place, flying to=place, with pins=a,b, a route=a,b,c drawn on and fill=countries or islands, eg. [map southeast-asia to=singapore fill=singapore]. Places are in src/maps/places.ts.',
   },
+  facts: {
+    role: 'screen',
+    positional: ['items'],
+    args: {
+      ...common,
+      items: { type: 'entries', required: true },
+      photo: { type: 'string' },
+      photo2: { type: 'string' },
+    },
+    doc: 'A profile page: label/value facts popping in one by one as they are said, eg. [facts "Area: 0.085 km²; Also known as: Pulau Tembakul; Find it: 5.6 km south of the city" photo=aerial.jpg | Kusu Island]. Up to two photos.',
+  },
+  timeline: {
+    role: 'screen',
+    positional: ['items'],
+    args: { ...common, items: { type: 'entries', required: true } },
+    doc: 'Dated events on a line, each lighting up in turn as it is said, eg. [timeline "1923: Temple built; 1975: Ferry service; 2022: Fire and rebuilding"].',
+  },
   stat: {
     role: 'screen',
     positional: ['value'],
@@ -138,6 +157,12 @@ export const TAGS = {
     doc: 'The end card: a logo=image or a title=name, the label as the call to action (eg. [end title=Majulah | Play the Prologue free / on Steam]). Usually on a line of its own with for=4.',
   },
   // Overlays
+  date: {
+    role: 'overlay',
+    positional: ['text'],
+    args: { ...common, text: src, at: { type: 'point' } },
+    doc: 'A date stamped on the screen, eg. [date "1923"] or [date "14th century" at=0.7,0.3].',
+  },
   cutout: {
     role: 'overlay',
     positional: ['src'],

@@ -38,6 +38,7 @@ const MEDIA_ARGS: Record<string, string[]> = {
   montage: ['items'],
   end: ['logo'],
   cutout: ['src'],
+  facts: ['photo', 'photo2'],
 };
 
 export function mediaRefs(beats: Beat[]): string[] {

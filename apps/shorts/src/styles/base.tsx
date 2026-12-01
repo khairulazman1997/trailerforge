@@ -27,6 +27,7 @@ import {
   type ScreenProps,
   type StyleKit,
 } from './contract';
+import { DateStamp, Facts, Timeline } from './infographics';
 import { MediaFill, mediaName, Placeholder, useMedia } from './media';
 
 // ---- helpers ----------------------------------------------------------------------------------------------
@@ -485,7 +486,7 @@ const Stat = ({ beat }: ScreenProps) => {
 
 export function parseBars(items: string[]): { name: string; value: number }[] {
   return items.map((it) => {
-    const m = /^(.*?)\s+(-?[\d.,]+)$/.exec(it.trim());
+    const m = /^(.*?):?\s+(-?[\d.,]+)$/.exec(it.trim());
     return m ? { name: m[1]!, value: Number(m[2]!.replace(/,/g, '')) } : { name: it, value: 0 };
   });
 }
@@ -758,6 +759,8 @@ export const BASE: StyleKit = {
     bars: Bars,
     colour: Colour,
     end: End,
+    facts: Facts,
+    timeline: Timeline,
   },
   overlays: {
     cutout: Cutout,
@@ -767,6 +770,7 @@ export const BASE: StyleKit = {
     box: Box,
     label: Label,
     freeze: Nothing,
+    date: DateStamp,
   },
   Caption: PlainCaption,
   zoomFrames: 6,
