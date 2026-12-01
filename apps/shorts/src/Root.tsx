@@ -1,6 +1,7 @@
 import { Composition } from 'remotion';
 import { Draft, type DraftProps } from './Draft';
 import { Hello, type HelloProps } from './Hello';
+import { STYLE_FRAME_COUNT, StyleFrames } from './style/StyleFrames';
 import { FPS, HEIGHT, WIDTH } from './format';
 import { parseScript } from './script/parse';
 import { buildTimeline } from './script/timeline';
@@ -20,6 +21,14 @@ export const Root = () => (
       fps={FPS}
       durationInFrames={FPS * 3}
       defaultProps={{ title: 'Majulah' } satisfies HelloProps}
+    />
+    <Composition
+      id="StyleFrames"
+      component={StyleFrames}
+      width={WIDTH}
+      height={HEIGHT}
+      fps={FPS}
+      durationInFrames={STYLE_FRAME_COUNT}
     />
     <Composition
       id="Short"
