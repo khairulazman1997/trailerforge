@@ -10,6 +10,7 @@ import path from 'node:path';
 import { parseScript } from '../src/script/parse';
 import { TAGS } from '../src/script/tags';
 import { buildTimeline } from '../src/script/timeline';
+import { musicPlan } from '../src/sound/mix';
 import { getModel, savedVoice, timeVoice } from './voice';
 
 const argv = process.argv.slice(2);
@@ -94,6 +95,12 @@ console.log(
   `${tl.title}: ${time(tl.durationInFrames, tl.fps)} (${voice ? 'timed from the voiceover' : `draft timing at ${script.settings.wps} words/s`})${tl.dropFrame !== undefined ? `, drop at ${time(tl.dropFrame, tl.fps)}` : ''}\n`,
 );
 const rows: { at: number; text: string }[] = [];
+const plan = musicPlan(tl);
+if (plan && tl.music)
+  rows.push({
+    at: plan.startFrame,
+    text: `♫ music ${tl.music.src}${plan.trimFrames ? ` (from ${(plan.trimFrames / tl.fps).toFixed(1)} s in)` : ''}, ${tl.music.under} dB under speech, ${tl.music.up} dB in the gaps${tl.dropFrame !== undefined && tl.music.drop !== undefined ? `, its drop at ${time(tl.dropFrame, tl.fps)}` : ''}`,
+  });
 for (const c of tl.captions)
   rows.push({
     at: c.from,

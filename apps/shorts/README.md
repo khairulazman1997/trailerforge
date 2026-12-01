@@ -99,3 +99,10 @@ Any tag takes `credit="…"`: a small source line in the top corner while it is 
 - `[date "1923"]`: a date stamped on the screen (a rubber stamp in scrapbook).
 - `[stat 18 unit=stalls | Hawker centre]` counts up; `[bars "Singapore: 735; Kusu: 0.085" unit=km²]` compares.
 - `[end title=Majulah logo=logo.png | Play the Prologue free / on Steam]` closes.
+
+## Sound
+
+- **Music**: `@music theme.mp3 drop=14.2 under=-22 up=-10`. `drop` is the second in the file where its drop happens; the music is placed so that lands on your `^` line (a warning appears if that would start the music later than 2 s in). `under` is its level while someone is talking, `up` its level in the gaps and on the drop (dB; defaults -22 and -10). It fades in over 0.5 s and out over 1.5 s. Without `drop` it just starts at the beginning. Tracks are found like pictures: next to the script, in `music/`, `sfx/`, `audio/` or a `@source` folder.
+- **Ducking**: the music dips just before each word and comes back after the last one, from the caption timing, so it follows the voice (and the draft timing before you record).
+- **Sound effects**: `sfx=whoosh` on any tag, or a line `[sfx whoosh gain=-3]`. Built in (generated here, no download): `whoosh`, `riser`, `impact`, `sub-drop`, `pop`, `ding`, `stamp`, `click`. A file of the same name in `sfx/` replaces it. Each sound starts early enough for its loudest moment to land on the word. A `[date]` stamp thumps on its own (`sfx=none` silences it).
+- **Loudness**: every render ends with a gain and a limiter that bring the sound to about -14 LUFS with the true peak under -1.5 dB (printed when it finishes), the level TikTok, Reels and Shorts play at without turning it down. The picture is copied untouched.

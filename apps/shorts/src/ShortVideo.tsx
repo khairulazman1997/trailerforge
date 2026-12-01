@@ -1,7 +1,7 @@
 // Draws a short from its timeline: each screen, overlay and caption with the style pack in force where it starts
 // (theme tokens tweaked by the script's @colour / @font), the [zoom] punch-ins handed to the screen's <Zoomable>,
 // the voiceover piece by piece, and in the Studio an optional grid for picking positions.
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import {
   AbsoluteFill,
   Audio,
@@ -12,6 +12,7 @@ import {
 } from 'remotion';
 import { Picker } from './Picker';
 import type { Beat, ShortTimeline } from './script/timeline';
+import { db, musicPlan, musicVolume, sfxStart, speechRanges } from './sound/mix';
 import { CameraContext, ThemeContext, type StyleKit } from './styles/contract';
 import { MediaContext, type MediaMap } from './styles/media';
 import { kitFor } from './styles/registry';
@@ -80,6 +81,43 @@ function Credit({ text }: { text: string }) {
   );
 }
 
+// The music track, placed so its drop lands on the `^` line, ducked under speech
+const Music = ({ timeline }: { timeline: ShortTimeline }) => {
+  const plan = musicPlan(timeline);
+  const ranges = useMemo(() => speechRanges(timeline), [timeline]);
+  if (!plan || !timeline.music) return null;
+  const { startFrame, trimFrames } = plan;
+  return (
+    <Sequence
+      from={startFrame}
+      durationInFrames={Math.max(1, timeline.durationInFrames - startFrame)}
+      name="music"
+    >
+      <Audio
+        src={staticFile(timeline.music.src)}
+        trimBefore={trimFrames}
+        volume={(f) => musicVolume(timeline, f + startFrame, ranges)}
+      />
+    </Sequence>
+  );
+};
+
+// Sound effects: each starts early enough for its loudest moment to land on its word
+const Effects = ({ timeline }: { timeline: ShortTimeline }) => (
+  <>
+    {timeline.sounds.map((x, k) => {
+      const info = timeline.sfx?.[x.name];
+      if (!info) return null;
+      const from = sfxStart(x.at, info.lead);
+      return (
+        <Sequence key={k} from={from} name={`sfx ${x.name}`}>
+          <Audio src={staticFile(info.src)} volume={db(info.db + x.gain)} />
+        </Sequence>
+      );
+    })}
+  </>
+);
+
 export const ShortVideo = ({ timeline, grid }: ShortProps) => {
   const words = timeline.captions.flatMap((c) => c.words);
   return (
@@ -146,6 +184,8 @@ export const ShortVideo = ({ timeline, grid }: ShortProps) => {
           );
         })}
         <Voice timeline={timeline} />
+        <Music timeline={timeline} />
+        <Effects timeline={timeline} />
         {grid && getRemotionEnvironment().isStudio && <Picker />}
       </AbsoluteFill>
     </MediaContext.Provider>

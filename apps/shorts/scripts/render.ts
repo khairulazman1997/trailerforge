@@ -11,6 +11,7 @@ import path from 'node:path';
 import { bundle } from '@remotion/bundler';
 import { renderMedia, renderStill, selectComposition } from '@remotion/renderer';
 import { resolveTools } from '@trailerforge/media';
+import { normalizeLoudness } from './loudness';
 import { appRoot, stage } from './stage';
 
 const argv = process.argv.slice(2);
@@ -180,6 +181,14 @@ async function main() {
       chromiumOptions,
       concurrency: 2,
     });
+  if (still === undefined) {
+    const l = normalizeLoudness(out);
+    if (l)
+      console.log(
+        `loudness ${l.before.lufs.toFixed(1)} → ${l.after.lufs.toFixed(1)} LUFS, true peak ${l.after.truePeak.toFixed(1)} dB`,
+      );
+    else console.log('no sound in this video');
+  }
   console.log(out);
 }
 

@@ -5,6 +5,7 @@
 import { TAGS, type ArgValue, type Kind } from './tags';
 import type { Script, ScriptLine, Tag } from './parse';
 import { FPS, HEIGHT, WIDTH } from '../format';
+import { LATE_START } from '../sound/mix';
 
 // Seconds a caption (and a screen change) comes in before its word, so the eye is there when the word is heard
 export const LEAD = 0.1;
@@ -46,7 +47,10 @@ export type ShortTimeline = {
   // The voiceover: the script's @voiceover file, and once timed from the take, which pieces of it play when
   // (`at` in frames on the video's clock, `from`/`to` in seconds of the file). Without pieces, it plays from 0.
   voiceover?: { src: string; segments: { at: number; from: number; to: number }[] };
-  music?: { src: string };
+  music?: { src: string; drop?: number; under: number; up: number };
+  // Where each sound effect named in `sounds` comes from, filled in by scripts/stage.ts: a served file, how many
+  // frames before the word it must start for its loudest moment to land on it, and its level (dB)
+  sfx?: Record<string, { src: string; lead: number; db: number }>;
   dropFrame?: number;
   captions: Caption[];
   screens: Beat[];
@@ -150,6 +154,9 @@ export function buildTimeline(
       };
       const sfx = tag.args['sfx'];
       if (typeof sfx === 'string') sounds.push({ name: sfx, gain: 0, at: f(t0), line: tag.line });
+      // A date stamp thumps down on its own (say sfx=none to silence it)
+      else if (tag.kind === 'date')
+        sounds.push({ name: 'stamp', gain: 0, at: f(t0), line: tag.line });
       const role = TAGS[tag.kind].role;
       if (role === 'switch') {
         switches.push({ at: f(t0), style: String(tag.args['name']) });
@@ -203,6 +210,23 @@ export function buildTimeline(
       warnings.push(`line ${o.line}: [${o.kind}] is cut short by the next screen`);
     clipped.push({ ...o, to });
   }
+  if (
+    script.settings.music &&
+    script.settings.musicOptions.drop !== undefined &&
+    dropFrame === undefined
+  )
+    warnings.push('@music has a drop= but no line starts with ^: the drop will not be placed');
+  if (
+    script.settings.music &&
+    dropFrame !== undefined &&
+    script.settings.musicOptions.drop !== undefined
+  ) {
+    const start = dropFrame / fps - script.settings.musicOptions.drop;
+    if (start > LATE_START)
+      warnings.push(
+        `the music would only start at ${start.toFixed(1)} s (its drop is ${script.settings.musicOptions.drop} s into the file): move the ^ earlier, or trim the music's intro`,
+      );
+  }
   for (const s of kept)
     if (s.to - s.from < Math.round(0.4 * fps))
       warnings.push(`line ${s.line}: [${s.shot ?? s.kind}] is on screen for under 0.4 s`);
@@ -233,12 +257,21 @@ export function buildTimeline(
           },
         }
       : {}),
-    ...(s.music ? { music: { src: s.music } } : {}),
+    ...(s.music
+      ? {
+          music: {
+            src: s.music,
+            ...(s.musicOptions.drop !== undefined ? { drop: s.musicOptions.drop } : {}),
+            under: s.musicOptions.under,
+            up: s.musicOptions.up,
+          },
+        }
+      : {}),
     ...(dropFrame !== undefined ? { dropFrame } : {}),
     captions,
     screens: kept,
     overlays: clipped,
-    sounds: sounds.sort((a, b) => a.at - b.at),
+    sounds: sounds.filter((x) => x.name !== 'none').sort((a, b) => a.at - b.at),
     warnings,
   };
 }

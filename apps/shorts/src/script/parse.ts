@@ -38,7 +38,10 @@ export type ScriptLine = {
 export type Settings = {
   title: string;
   voiceover?: string;
+  // @music file drop=14.2 under=-22 up=-10: the track, where its drop is in the file (seconds), and its level (dB)
+  // under speech and in the gaps
   music?: string;
+  musicOptions: { drop?: number; under: number; up: number };
   // Draft pace, used until the voiceover is timed
   wps: number;
   gap: number;
@@ -234,6 +237,7 @@ function buildArgs(
 export function parseScript(text: string): Script {
   const settings: Settings = {
     title: 'Untitled',
+    musicOptions: { under: -22, up: -10 },
     wps: 2.8,
     gap: 0.35,
     style: DEFAULT_STYLE,
@@ -393,7 +397,28 @@ export function parseScript(text: string): Script {
         settings[name] = v;
         return;
       }
-      settings[name as 'title' | 'voiceover' | 'music'] = value;
+      if (name === 'music') {
+        const t = tokenize(value, indent);
+        const file = t.tokens.find((x) => x.key === undefined);
+        if (!file) return err(indent, '@music needs a file: @music theme.mp3 drop=14.2');
+        settings.music = file.text;
+        for (const tok of t.tokens.filter((x) => x.key !== undefined)) {
+          const v = Number(tok.text.replace(/s$|dB$/i, ''));
+          if (!Number.isFinite(v)) err(tok.col, `${tok.key} must be a number, not "${tok.text}"`);
+          else if (tok.key === 'drop' && v >= 0) settings.musicOptions.drop = v;
+          else if (tok.key === 'under' && v <= 0 && v >= -60) settings.musicOptions.under = v;
+          else if (tok.key === 'up' && v <= 6 && v >= -40) settings.musicOptions.up = v;
+          else
+            err(
+              tok.col,
+              `@music takes drop= (seconds, 0 or more), under= and up= (dB, negative), not ${tok.key}=${tok.text}`,
+            );
+        }
+        if (settings.musicOptions.under > settings.musicOptions.up)
+          err(indent, '@music under= must be lower than up=');
+        return;
+      }
+      settings[name as 'title' | 'voiceover'] = value;
       return;
     }
 
