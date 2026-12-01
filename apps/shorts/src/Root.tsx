@@ -3,6 +3,7 @@ import { Draft, type DraftProps } from './Draft';
 import { Hello, type HelloProps } from './Hello';
 import { STYLE_FRAME_COUNT, StyleFrames } from './style/StyleFrames';
 import { STYLE_V2_COUNT, StyleFramesV2 } from './style/StyleFramesV2';
+import { STYLE_V3_COUNT, StyleFramesV3 } from './style/StyleFramesV3';
 import { FPS, HEIGHT, WIDTH } from './format';
 import { parseScript } from './script/parse';
 import { buildTimeline } from './script/timeline';
@@ -30,6 +31,14 @@ export const Root = () => (
       height={HEIGHT}
       fps={FPS}
       durationInFrames={STYLE_FRAME_COUNT}
+    />
+    <Composition
+      id="StyleFramesV3"
+      component={StyleFramesV3}
+      width={WIDTH}
+      height={HEIGHT}
+      fps={FPS}
+      durationInFrames={STYLE_V3_COUNT}
     />
     <Composition
       id="StyleFramesV2"
