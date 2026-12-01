@@ -88,3 +88,15 @@ TrailerForge uses the EffectCraft you installed (found in `C:\Program Files\Effe
    ```
 
    It builds the package (turbo, cached; `--no-build` skips it), then writes to `effectcraft-showcase\`: five PNG frames per example (`<example>_<t>s.png`), the `.ecproj` files (open them in EffectCraft), `<example>.error.txt` for any that EffectCraft refused, `commands.txt` (which allowed commands this build has and how `commands --json` describes their parameters) and `summary.md` (built, deterministic: each is rendered twice and the frames compared; with `--presets`, the same for every preset the prompt names). Look at the frames: do they read as trailer graphics? Send back `summary.md`, `commands.txt` and any `.error.txt` so the examples and the prompt can be fixed. A preset marked not deterministic must be refused or its seed fixed (the render cache assumes same input, same frames).
+
+## Shorts kit (M11) on your PC
+
+Built and checked in the cloud container; these need your machine (branch `claude/cool-lamport-7tpsyn` in both repos).
+
+1. `git pull` both repos, `pnpm install`, then once: `pnpm --filter @trailerforge/shorts build:maps` (OpenStreetMap island outlines; commit `apps/shorts/data/maps/detail.json`) and `pnpm --filter @trailerforge/shorts short get-model` (Whisper, 148 MB). Set `TFORGE_CHROMIUM` to Chrome's exe.
+2. Render the every-tag test: `pnpm --filter @trailerforge/shorts render <abs>/apps/shorts/examples/every-tag.short` (its art is in the git-ignored `apps/shorts/public/local/`; missing files draw as placeholders). Does a real ProRes `.mov` take play in a `[footage]`?
+3. Pilot `Majulah3D/TrailerShots/Shorts/kusu-turtle/`: in Trailer Mode save the view `kusu-close` and the Trailer Set `kusu-city` (Kusu Island in the Cabinet, buildings on Kusu, Build Phase), record `short-kusu-turtle-district` and `short-kusu-turtle-score`; read `short read` into `vo/kusu-turtle.wav`; pick a soundtrack track and its drop second (`@music … drop=`); then `/make-short` to time, render and check the final.
+4. Listen: voice over music (`@music under= up=`), the sound effects, the read. Note what to change.
+5. Confirm the Kusu Island Cabinet Member is in the Prologue (the call to action) and that the CC BY-SA aerial photo is fine to post.
+
+Prompt for that session: "Continue M11 in trailerforge (docs/PLAN.md, Milestone 11). I ran the Shorts checklist in docs/NEXT_SESSION.md: <results>. Finish the kusu-turtle pilot with /make-short, then 11.9 or 11.10."
