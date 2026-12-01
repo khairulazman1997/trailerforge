@@ -40,3 +40,18 @@ one [cutout cards/malay.png tilt=-6] Malay, one Chinese.
 - Screens (`footage`, `image`, `screenshot`, `split`, `montage`, `map`, `stat`, `bars`, `colour`, `end`) replace what's on screen; overlays (`cutout`, `zoom`, `circle`, `arrow`, `box`, `label`, `freeze`) sit on top until the end of their line or `for=`; `sfx` plays a sound. Any tag can take `sfx=whoosh`.
 
 Until the voiceover is recorded, timing is estimated at `@wps` words a second (default 2.8) with `@gap` seconds between lines (0.35).
+
+## Timing from your voiceover
+
+Record the script into the file `@voiceover` names (any format FFmpeg reads), then:
+
+```bash
+pnpm --filter @trailerforge/shorts short get-model        # once: Whisper base.en (148 MB, MIT), asks first
+pnpm --filter @trailerforge/shorts short time my.short    # times the take, prints a line-by-line report
+```
+
+- With the model, every word is timed (the script is the text, Whisper only says when): ums, ad-libs and misheard names don't matter, and a line said twice uses the last take. Lines it could hardly hear are marked "listen again".
+- Without the model (or with `--pauses`), the pauses between lines are used: read a line, pause, read the next. `VO_MIN_PAUSE` (default 0.3 s) and `VO_NOISE` (-35dB) tune it.
+- Pauses longer than `@gap` are cut down to it, so dead air and fluffed takes disappear; shorter ones play as recorded.
+- The result is saved as `my.short.timing.json` and used by `check`, `timeline` and `render` while the recording is unchanged. Re-record, run `short time` again.
+- Nothing leaves your computer: the model runs locally (the one-time download goes through TrailerForge's logged downloader).

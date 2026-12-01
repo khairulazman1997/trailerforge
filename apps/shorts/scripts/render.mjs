@@ -3,7 +3,8 @@
 // Uses TFORGE_CHROMIUM (or the Playwright Chromium here) so no browser download is needed.
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bundle } from '@remotion/bundler';
@@ -28,7 +29,24 @@ if (scriptFile) {
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   if (r.status !== 0) process.exit(r.status ?? 1);
-  inputProps = { timeline: JSON.parse(r.stdout) };
+  const timeline = JSON.parse(r.stdout);
+  if (timeline.voiceover) {
+    // The take is served to the renderer from public/ (git-ignored local/), named by content
+    const src = path.resolve(path.dirname(scriptFile), timeline.voiceover.src);
+    if (existsSync(src)) {
+      const name = `local/voice/${createHash('sha256')
+        .update(await readFile(src))
+        .digest('hex')
+        .slice(0, 16)}${path.extname(src)}`;
+      await mkdir(path.join(root, 'public', 'local', 'voice'), { recursive: true });
+      await copyFile(src, path.join(root, 'public', name));
+      timeline.voiceover.src = name;
+    } else {
+      console.warn(`warning: no voiceover at ${src}: rendering without it`);
+      delete timeline.voiceover;
+    }
+  }
+  inputProps = { timeline };
 }
 const browserExecutable =
   [process.env.TFORGE_CHROMIUM, '/opt/pw-browsers/chromium'].find((p) => p && existsSync(p)) ??

@@ -189,7 +189,7 @@ describe('timeline', () => {
         },
         { start: 3, end: 3.5, words: [{ start: 3, end: 3.5 }] },
       ],
-      { voiceoverOffset: 0.8 },
+      { voice: [{ at: 0.3, from: 0.7, to: 3.6 }] },
     );
     expect(t.screens.map((x) => [x.from, x.to])).toEqual([
       [0, 87],

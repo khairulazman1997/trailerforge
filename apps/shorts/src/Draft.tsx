@@ -1,4 +1,11 @@
-import { AbsoluteFill, Sequence, useCurrentFrame } from 'remotion';
+import {
+  AbsoluteFill,
+  Audio,
+  Sequence,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
 import { FONT_HEAVY } from './fonts';
 import { SAFE } from './format';
 import type { Beat, Caption, ShortTimeline } from './script/timeline';
@@ -110,8 +117,33 @@ const CaptionLine = ({ caption }: { caption: Caption }) => {
   );
 };
 
+// The take, piece by piece (render.mjs serves it from public/local/voice/)
+export const Voice = ({ timeline }: DraftProps) => {
+  const { fps } = useVideoConfig();
+  const v = timeline.voiceover;
+  if (!v) return null;
+  return (
+    <>
+      {v.segments.map((s, k) => (
+        <Sequence
+          key={k}
+          from={s.at}
+          durationInFrames={Math.max(1, Math.round((s.to - s.from) * fps))}
+        >
+          <Audio
+            src={staticFile(v.src)}
+            trimBefore={Math.round(s.from * fps)}
+            trimAfter={Math.round(s.to * fps)}
+          />
+        </Sequence>
+      ))}
+    </>
+  );
+};
+
 export const Draft = ({ timeline }: DraftProps) => (
   <AbsoluteFill style={{ background: '#000' }}>
+    <Voice timeline={timeline} />
     {timeline.screens.map((s, k) => (
       <Sequence key={`s${k}`} from={s.from} durationInFrames={s.to - s.from}>
         <ScreenCard beat={s} index={k} />

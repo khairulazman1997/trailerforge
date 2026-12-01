@@ -37,8 +37,9 @@ export type ShortTimeline = {
   width: number;
   height: number;
   durationInFrames: number;
-  // Where the voiceover starts in its file (seconds), when it is timed from a take
-  voiceover?: { src: string; offset: number };
+  // The voiceover: the script's @voiceover file, and once timed from the take, which pieces of it play when
+  // (`at` in frames on the video's clock, `from`/`to` in seconds of the file). Without pieces, it plays from 0.
+  voiceover?: { src: string; segments: { at: number; from: number; to: number }[] };
   music?: { src: string };
   dropFrame?: number;
   captions: Caption[];
@@ -84,7 +85,7 @@ export function draftTiming(script: Script): LineTiming[] {
 export function buildTimeline(
   script: Script,
   timing: LineTiming[] = draftTiming(script),
-  opts: { voiceoverOffset?: number } = {},
+  opts: { voice?: { at: number; from: number; to: number }[] } = {},
 ): ShortTimeline {
   if (timing.length !== script.lines.length)
     throw new Error(`timing has ${timing.length} lines, the script ${script.lines.length}`);
@@ -202,7 +203,18 @@ export function buildTimeline(
     width: WIDTH,
     height: HEIGHT,
     durationInFrames,
-    ...(s.voiceover ? { voiceover: { src: s.voiceover, offset: opts.voiceoverOffset ?? 0 } } : {}),
+    ...(s.voiceover
+      ? {
+          voiceover: {
+            src: s.voiceover,
+            segments: (opts.voice ?? [{ at: 0, from: 0, to: end }]).map((v) => ({
+              at: f(v.at),
+              from: v.from,
+              to: v.to,
+            })),
+          },
+        }
+      : {}),
     ...(s.music ? { music: { src: s.music } } : {}),
     ...(dropFrame !== undefined ? { dropFrame } : {}),
     captions,

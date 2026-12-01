@@ -2,14 +2,21 @@
 //   check <file>               errors, warnings and the beat sheet (when each line and tag lands, draft timing)
 //   timeline <file> [out.json] the timeline the video is drawn from
 //   kinds                      every tag kind with its arguments
+//   time <file> [--pauses] [--fresh]   times the @voiceover take: Whisper when the model is installed, else the
+//                              pauses; saved as <file>.timing.json and used by check, timeline and render
+//   get-model [--yes]          downloads the speech model once (asks first)
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseScript } from '../src/script/parse';
 import { TAGS } from '../src/script/tags';
 import { buildTimeline } from '../src/script/timeline';
+import { getModel, savedVoice, timeVoice } from './voice';
 
-const [cmd, file, out] = process.argv.slice(2);
-const usage = 'usage: short check|timeline <file.short> [out.json] | short kinds';
+const argv = process.argv.slice(2);
+const flags = new Set(argv.filter((a) => a.startsWith('--')));
+const [cmd, file, out] = argv.filter((a) => !a.startsWith('--'));
+const usage =
+  'usage: short check|timeline|time <file.short> [out.json] | short kinds | short get-model [--yes]';
 
 const time = (frames: number, fps: number) => {
   const s = frames / fps;
@@ -29,7 +36,11 @@ if (cmd === 'kinds') {
   }
   process.exit(0);
 }
-if ((cmd !== 'check' && cmd !== 'timeline') || !file) {
+if (cmd === 'get-model') {
+  await getModel(flags.has('--yes'));
+  process.exit(0);
+}
+if ((cmd !== 'check' && cmd !== 'timeline' && cmd !== 'time') || !file) {
   console.error(usage);
   process.exit(2);
 }
@@ -37,7 +48,39 @@ if ((cmd !== 'check' && cmd !== 'timeline') || !file) {
 const script = parseScript(readFileSync(file, 'utf8'));
 for (const e of script.errors) console.error(`${file}:${e.line}:${e.col}: ${e.message}`);
 if (script.errors.length) process.exit(1);
-const tl = buildTimeline(script);
+if (cmd === 'time') {
+  const {
+    file: tf,
+    voice,
+    reused,
+  } = await timeVoice(file, script, { pauses: flags.has('--pauses'), fresh: flags.has('--fresh') });
+  console.log(
+    `${reused ? 'Saved' : 'New'} timing from ${tf.audio} (${tf.method === 'whisper' ? 'Whisper, word by word' : 'the pauses between lines'})\n`,
+  );
+  voice.report.forEach((r) => {
+    const lt = voice.timing[script.lines.findIndex((l) => l.line === r.line)]!;
+    const flag = voice.doubtful.includes(r.line) ? '  <- listen again' : '';
+    const notes = [
+      r.missing.length ? `not heard: ${r.missing.join(' ')}` : '',
+      r.extra.length ? `extra: ${r.extra.join(' ')}` : '',
+    ]
+      .filter(Boolean)
+      .join('; ');
+    console.log(
+      `${lt.start.toFixed(2).padStart(6)}s  line ${String(r.line).padEnd(3)} ${String(Math.round(r.matched * 100)).padStart(3)}%  ${notes}${flag}`,
+    );
+  });
+  console.log(
+    `\n${voice.segments.length} piece${voice.segments.length === 1 ? '' : 's'} of the take, pauses over @gap ${script.settings.gap}s cut down`,
+  );
+  if (tf.method === 'pauses')
+    console.log('Tip: `short get-model` installs Whisper for word-by-word timing.');
+  process.exit(0);
+}
+const voice = await savedVoice(file, script);
+const tl = voice
+  ? buildTimeline(script, voice.timing, { voice: voice.segments })
+  : buildTimeline(script);
 for (const w of tl.warnings) console.warn(`${file}: warning: ${w}`);
 
 if (cmd === 'timeline') {
@@ -48,7 +91,7 @@ if (cmd === 'timeline') {
 }
 
 console.log(
-  `${tl.title}: ${time(tl.durationInFrames, tl.fps)} (draft timing at ${script.settings.wps} words/s)${tl.dropFrame !== undefined ? `, drop at ${time(tl.dropFrame, tl.fps)}` : ''}\n`,
+  `${tl.title}: ${time(tl.durationInFrames, tl.fps)} (${voice ? 'timed from the voiceover' : `draft timing at ${script.settings.wps} words/s`})${tl.dropFrame !== undefined ? `, drop at ${time(tl.dropFrame, tl.fps)}` : ''}\n`,
 );
 const rows: { at: number; text: string }[] = [];
 for (const c of tl.captions)
