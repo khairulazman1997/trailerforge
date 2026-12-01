@@ -519,6 +519,8 @@ Decisions (user, 2026-12-01): lives in this repo as `apps/shorts` (Remotion, Rea
 | 11.7 | Music under the voice (ducked), TikTok loudness, safe areas clear of TikTok's buttons                                              | Sonnet |
 | 11.8 | `/make-short` skill + pilot video                                                                                                  | Opus   |
 
+**Progress:** 11.1 done (`apps/shorts`, Remotion 4.0.548, `scripts/render.mjs`, Montserrat from `@fontsource`; imports without `.js` suffixes because Remotion's bundler does not map them to `.tsx`). 11.2 done: `src/script/` `tags.ts` (`TAGS`: role screen/overlay/sound, positional and typed args), `parse.ts` (`parseScript` → settings, `@source` folders, `@shot` reusable tags, words with `*emphasis*`, `^` drop, tags anchored to the next word; errors with line and column, never thrown), `timeline.ts` (`draftTiming` from `@wps`/`@gap`; `buildTimeline(script, timing?)` → `ShortTimeline` in frames: captions word by word, screens chained from frame 0, overlays to their line's end or `for=` and cut at the next screen, sounds, drop, warnings); `short check|timeline|kinds` CLI (tsx); the `Short` composition draws placeholders (`Draft.tsx`) until 11.4; `render.mjs --script`; example `examples/kusu.short`. The sidecar's music test can segfault (139, numba) under parallel load here: rerun.
+
 ## Potential extensions (not scheduled, not in any milestone)
 
 Ideas recorded so they are not lost. None of these is planned work; do not build them or design around them without the user asking.

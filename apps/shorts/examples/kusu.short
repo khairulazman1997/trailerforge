@@ -1,0 +1,18 @@
+# Example short: the Kusu Island legend, in the video-essay style. Check it with
+#   pnpm --filter @trailerforge/shorts short check examples/kusu.short
+@title Kusu Island
+@voiceover vo/kusu.wav
+@music title-theme.mp3
+@source cards = ../../../Majulah3D/Assets/Art/Sprites/Cards
+
+@shot skyline = footage prologue-night-skyline start=0.3
+@shot kusu-pan = image kusu-watercolour.png move=right
+
+[skyline | Singapore has / a turtle island] Singapore has an island that used to be a *turtle*.
+[map singapore to=kusu pins=kusu sfx=whoosh] Kusu Island, just south of the city.
+[screenshot nlb-kusu.png mark=0.1,0.42,0.8,0.08 | The legend] The legend says two sailors were shipwrecked here,
+one [cutout cards/malay-sailor.png at=0.3,0.45 tilt=-6] Malay, one [cutout cards/chinese-sailor.png at=0.7,0.5 tilt=5] Chinese.
+^[kusu-pan] A giant turtle turned itself into an island to save them.
+[stat 0.085 unit=km² decimals=3 | Kusu today] It's still only *0.085 square kilometres*.
+[footage TF-5PD62 mode=panel] [zoom 0.4,0.6 by=1.6] [circle 0.4,0.6 sfx=pop] In Majulah, the turtle is a Cabinet Member.
+[end for=4]
