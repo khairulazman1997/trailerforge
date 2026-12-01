@@ -1,0 +1,6 @@
+# Maps: a flight in, pins, an islet close up, a route. frames examples/maps.short [--style plain]
+@title Maps
+[map southeast-asia to=singapore fill=singapore | Singapore] From the whole region down to one small island nation.
+[map singapore pins=kusu,sentosa,pulau-ubin | The islands] Singapore has more than sixty islands around it.
+[map singapore to=kusu pins=kusu fill=kusu | Kusu Island] Kusu is one of the smallest, south of the city.
+[map singapore-river route=singapore-river,kusu pins=singapore-river | The legend] Badang threw a rock from the river mouth.

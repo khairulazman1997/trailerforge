@@ -15,7 +15,8 @@ import { FONT_SANS } from '../fonts';
 import { HEIGHT, SAFE, WIDTH } from '../format';
 import type { Point, Rect } from '../script/tags';
 import type { TimedWord } from '../script/timeline';
-import { MapView, type Place } from '../style/MapView';
+import { MapCanvas, type PinDraw } from '../maps/MapCanvas';
+import { findPlace, PLACES as MAP_PLACES, type Place as MapPlace } from '../maps/places';
 import { MarkerArrow, MarkerCircle } from '../style/parts';
 import {
   CameraContext,
@@ -139,17 +140,6 @@ export function moveTransform(move: string, p: number, by: number, focus: Point)
       return { transform: `scale(${1 + (by - 1) * p})`, transformOrigin: origin };
   }
 }
-
-// Places the base map knows until 11.5 brings real place search: [lon, lat] and a view [w, s, e, n]
-export const PLACES: Record<
-  string,
-  { lon: number; lat: number; view: [number, number, number, number]; label: string }
-> = {
-  singapore: { lon: 103.82, lat: 1.35, view: [103.6, 1.14, 104.06, 1.48], label: 'Singapore' },
-  kusu: { lon: 103.86, lat: 1.2256, view: [103.78, 1.17, 103.94, 1.3], label: 'Kusu Island' },
-  sentosa: { lon: 103.83, lat: 1.249, view: [103.76, 1.2, 103.9, 1.3], label: 'Sentosa' },
-  'southeast-asia': { lon: 110, lat: 5, view: [92, -11, 128, 22], label: 'Southeast Asia' },
-};
 
 // ---- base parts -------------------------------------------------------------------------------------------
 
@@ -377,20 +367,73 @@ const Montage = ({ beat, words }: ScreenProps) => {
   );
 };
 
-export function placeOf(name: string): Place & { view: [number, number, number, number] } {
-  const p = PLACES[name.toLowerCase()];
-  return p
-    ? { name: p.label, lon: p.lon, lat: p.lat, view: p.view }
-    : { name, lon: 103.82, lat: 1.35, view: PLACES['singapore']!.view };
+// The places a [map] tag names (checked by the parser, so all known)
+export function mapArgs(beat: ScreenProps['beat']) {
+  const a = beat.args;
+  const one = (k: string) => (typeof a[k] === 'string' ? findPlace(a[k]) : undefined);
+  const many = (k: string) =>
+    list(a[k])
+      .map(findPlace)
+      .filter((p): p is MapPlace => p !== undefined);
+  const from = one('place') ?? findPlace('singapore')!;
+  const to = one('to');
+  const fill = many('fill');
+  const pins = many('pins');
+  const route = many('route');
+  // Countries in view get their names written on the land
+  const labels = MAP_PLACES.filter((p) => p.kind === 'country' && !pins.includes(p));
+  return { from, ...(to ? { to } : {}), fill, pins, route, labels };
 }
 
-const MapScreen = ({ beat }: ScreenProps) => {
-  const a = beat.args;
-  const at = placeOf(str(a['to']) || str(a['place']));
-  const pins = list(a['pins']).map(placeOf);
+const PlainPin: PinDraw = ({ place, x, y, t, ly }) => {
+  const e = interpolate(t, [0, 8], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.back(2)),
+  });
+  return (
+    <g transform={`translate(${x},${y}) scale(${e})`} opacity={e > 0 ? 1 : 0}>
+      <circle r={16} fill="#e4002b" stroke="#fff" strokeWidth={5} />
+      <text
+        x={0}
+        y={ly < 0 ? -34 : 70}
+        textAnchor="middle"
+        fontFamily="Montserrat, sans-serif"
+        fontWeight={800}
+        fontSize={44}
+        fill="#fff"
+        stroke="rgba(0,0,0,0.7)"
+        strokeWidth={8}
+        paintOrder="stroke"
+      >
+        {place.label}
+      </text>
+    </g>
+  );
+};
+
+const MapScreen = ({ beat, duration }: ScreenProps) => {
+  const accent = useColour('accent', '#e4002b');
+  const font = useFont('text', FONT_SANS);
   return (
     <AbsoluteFill>
-      <MapView bounds={at.view} highlight="Singapore" pins={pins} labels={pins} />
+      <Zoomable>
+        <MapCanvas
+          {...mapArgs(beat)}
+          duration={duration}
+          drawPin={PlainPin}
+          palette={{
+            sea: '#c9d9e3',
+            land: '#eceae4',
+            coast: '#b4b2ab',
+            fill: accent,
+            fillCoast: accent,
+            route: accent,
+            label: '#6d6a63',
+            font,
+          }}
+        />
+      </Zoomable>
       {beat.label && <Title text={beat.label} />}
     </AbsoluteFill>
   );

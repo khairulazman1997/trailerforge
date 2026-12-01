@@ -58,6 +58,28 @@ export const Voice = ({ timeline }: { timeline: ShortTimeline }) => {
   );
 };
 
+// A source line, small, top right under TikTok's status bar (clear of its buttons)
+function Credit({ text }: { text: string }) {
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: 150,
+        right: 40,
+        maxWidth: 600,
+        textAlign: 'right',
+        fontFamily: 'Poppins, Montserrat, sans-serif',
+        fontWeight: 600,
+        fontSize: 22,
+        color: 'rgba(255,255,255,0.85)',
+        textShadow: '0 1px 3px rgba(0,0,0,0.8)',
+      }}
+    >
+      {text}
+    </div>
+  );
+}
+
 export const ShortVideo = ({ timeline, grid }: ShortProps) => {
   const words = timeline.captions.flatMap((c) => c.words);
   return (
@@ -86,6 +108,7 @@ export const ShortVideo = ({ timeline, grid }: ShortProps) => {
                 <CameraContext.Provider value={{ zooms, frames: kit.zoomFrames }}>
                   <Screen beat={rel(s)} duration={s.to - s.from} words={said} freezes={freezes} />
                 </CameraContext.Provider>
+                {typeof s.args['credit'] === 'string' && <Credit text={s.args['credit']} />}
               </Themed>
             </Sequence>
           );

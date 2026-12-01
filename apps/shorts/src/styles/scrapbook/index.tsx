@@ -2,9 +2,9 @@
 // references, style frames v3). Footage and photos full-bleed under a serif title; facts, stats, pages and
 // screenshots on cream paper with red ribbons, printed photos and hand-drawn doodles; asides in drawn ovals.
 import type { ReactNode } from 'react';
-import { AbsoluteFill, interpolate, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from 'remotion';
 import { HEIGHT, SAFE, WIDTH } from '../../format';
-import { MapView } from '../../style/MapView';
+import { MapCanvas, type PinDraw } from '../../maps/MapCanvas';
 import { MarkerCircle } from '../../style/parts';
 import { Bubble, LoopArrow, PaperGrain, Print, Ribbon, Sparkle } from '../../style/scrapbook';
 import {
@@ -13,7 +13,8 @@ import {
   EndCard,
   list,
   num,
-  placeOf,
+  mapArgs,
+  Zoomable,
   PlainCaption,
   pt,
   rect,
@@ -310,13 +311,84 @@ const Montage = ({ beat, words }: ScreenProps) => {
   );
 };
 
-const MapScreen = ({ beat }: ScreenProps) => {
-  const a = beat.args;
-  const at = placeOf(str(a['to']) || str(a['place']));
-  const pins = list(a['pins']).map(placeOf);
+// A pin pushed into the map with a red ribbon name tag
+const RibbonPin: PinDraw = ({ place, x, y, t, ly }) => {
+  const e = interpolate(t, [0, 10], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.out(Easing.back(1.8)),
+  });
+  if (e <= 0) return null;
+  const w = place.label.length * 27 + 60;
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <g transform={`translate(0, ${(1 - e) * -40})`} opacity={Math.min(1, e * 2)}>
+        <line
+          x1={0}
+          y1={0}
+          x2={0}
+          y2={-58}
+          stroke="#20301f"
+          strokeWidth={5}
+          strokeLinecap="round"
+        />
+        <circle cy={-66} r={15} fill="#d42a20" stroke="#20301f" strokeWidth={3} />
+        <g transform={`translate(${-w / 2}, ${ly}) rotate(-3)`}>
+          <polygon points={`-18,0 0,24 -18,48 ${w},48 ${w},0`} fill="#d42a20" />
+          <text
+            x={w / 2 - 6}
+            y={35}
+            textAnchor="middle"
+            fontFamily="Poppins, sans-serif"
+            fontWeight={800}
+            fontSize={34}
+            fill="#fff"
+          >
+            {place.label}
+          </text>
+        </g>
+      </g>
+      <ellipse cx={0} cy={2} rx={10 * e} ry={4 * e} fill="rgba(0,0,0,0.25)" />
+    </g>
+  );
+};
+
+// Faint hand-drawn waves over the sea
+const Waves = () => (
+  <g stroke="#ffffff" strokeOpacity={0.35} strokeWidth={3} fill="none" strokeLinecap="round">
+    {Array.from({ length: 34 }, (_, k) => {
+      const x = (k * 263) % WIDTH;
+      const y = 80 + ((k * 397) % (HEIGHT - 160));
+      return <path key={k} d={`M${x},${y} q14,-10 28,0 t28,0`} />;
+    })}
+  </g>
+);
+
+const MapScreen = ({ beat, duration }: ScreenProps) => {
+  const ink = useInk();
   return (
     <AbsoluteFill>
-      <MapView bounds={at.view} highlight="Singapore" pins={pins} labels={pins} />
+      <Zoomable>
+        <MapCanvas
+          {...mapArgs(beat)}
+          duration={duration}
+          drawPin={RibbonPin}
+          palette={{
+            sea: '#cfe3de',
+            land: ink.paper,
+            coast: '#a8957a',
+            fill: ink.green,
+            fillCoast: '#16512a',
+            route: ink.accent,
+            label: '#7a6a52',
+            font: ink.sans,
+            seaPattern: <Waves />,
+          }}
+        />
+      </Zoomable>
+      <AbsoluteFill style={{ pointerEvents: 'none' }}>
+        <PaperGrain opacity={0.08} />
+      </AbsoluteFill>
       {beat.label && <PageRibbon text={beat.label} />}
     </AbsoluteFill>
   );

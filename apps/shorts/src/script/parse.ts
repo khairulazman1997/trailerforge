@@ -10,6 +10,7 @@
 //   ^[map singapore to=kusu] It turned itself into an island.  ^ lands the music's drop on this line
 //   [end for=4]                                                a line of tags only is a silent beat
 import { DEFAULT_STYLE, FONT_FAMILIES, isStyleName, STYLE_NAMES } from '../styles/names';
+import { findPlace, nearPlaces } from '../maps/places';
 import { TAGS, isKind, type ArgSpec, type ArgValue, type Kind, type TagSpec } from './tags';
 
 export type ScriptError = { line: number; col: number; message: string };
@@ -289,6 +290,22 @@ export function parseScript(text: string): Script {
       }
       const args = buildArgs(first.text, rest, {}, err);
       if (!args) return null;
+      if (first.text === 'map') {
+        // Every place the map names must be known (src/maps/places.ts)
+        let bad = false;
+        for (const key of ['place', 'to', 'pins', 'route', 'fill']) {
+          const v = args[key];
+          for (const name of Array.isArray(v) ? v : v === undefined ? [] : [v])
+            if (typeof name === 'string' && !findPlace(name)) {
+              err(
+                first.col,
+                `no place "${name}" on the map (did you mean ${nearPlaces(name).join(', ')}? places are in src/maps/places.ts)`,
+              );
+              bad = true;
+            }
+        }
+        if (bad) return null;
+      }
       if (first.text === 'style' && !isStyleName(String(args['name']))) {
         err(first.col, `no style "${String(args['name'])}" (styles: ${STYLE_NAMES.join(', ')})`);
         return null;

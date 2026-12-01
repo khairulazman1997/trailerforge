@@ -73,3 +73,21 @@ pnpm --filter @trailerforge/shorts short time my.short    # times the take, prin
 - Pauses longer than `@gap` are cut down to it, so dead air and fluffed takes disappear; shorter ones play as recorded.
 - The result is saved as `my.short.timing.json` and used by `check`, `timeline` and `render` while the recording is unchanged. Re-record, run `short time` again.
 - Nothing leaves your computer: the model runs locally (the one-time download goes through TrailerForge's logged downloader).
+
+## Maps
+
+`[map place to=place pins=a,b route=a,b,c fill=a,b | Title]`: starts on `place`, flies to `to`, fills countries or islands, draws a route and drops pins (the view widens to show them all). Places are listed in `src/maps/places.ts` (Singapore and its islands, the river mouth, Redhill, nearby cities, countries); a name not there is an error with suggestions. Add a place there to use it.
+
+Land comes from Natural Earth. For proper island outlines around Singapore (Sentosa, Pulau Ubin, Jurong Island…), run once and commit the result:
+
+```bash
+pnpm --filter @trailerforge/shorts build:maps    # OpenStreetMap via the Overpass API → data/maps/detail.json
+```
+
+With it, the maps show "© OpenStreetMap contributors" (required by its licence). Islets too small for the data (Kusu, the Sisters') are dots of land at their real size.
+
+For a real 3D flyover, make it in Google Earth Studio, export an MP4 and use it as footage with its credit: `[footage kusu-flyover.mp4 credit="Google Earth"]`.
+
+## Credits
+
+Any tag takes `credit="…"`: a small source line in the top corner while it is on screen, eg. `[image aerial.jpg credit="Photo: Bob Tan, CC BY-SA 4.0"]`.

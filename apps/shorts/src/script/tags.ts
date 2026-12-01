@@ -33,8 +33,13 @@ const src: ArgSpec = { type: 'string', required: true };
 const scale: ArgSpec = { type: 'number', min: 0.1, max: 8 };
 const seconds: ArgSpec = { type: 'seconds', min: 0 };
 const fraction: ArgSpec = { type: 'number', min: 0, max: 1 };
-// Every tag may carry `for=` (how long it lasts) and `sfx=` (a sound on its word)
-const common = { for: seconds, sfx: { type: 'string' } } satisfies Record<string, ArgSpec>;
+// Every tag may carry `for=` (how long it lasts), `sfx=` (a sound on its word) and `credit=` (a source line shown
+// small in the corner while it is on screen, eg. credit="Photo: Bob Tan, CC BY-SA 4.0" or credit="Google Earth")
+const common = {
+  for: seconds,
+  sfx: { type: 'string' },
+  credit: { type: 'string' },
+} satisfies Record<string, ArgSpec>;
 
 export const TAGS = {
   // Screens
@@ -100,7 +105,7 @@ export const TAGS = {
       route: { type: 'list' },
       fill: { type: 'list' },
     },
-    doc: 'An animated map centred on place, flying to=place, with pins=a,b, a dashed route=a,b,c and fill=regions.',
+    doc: 'A map on place, flying to=place, with pins=a,b, a route=a,b,c drawn on and fill=countries or islands, eg. [map southeast-asia to=singapore fill=singapore]. Places are in src/maps/places.ts.',
   },
   stat: {
     role: 'screen',
