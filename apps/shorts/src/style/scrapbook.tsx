@@ -115,7 +115,9 @@ export function Ribbon({
   size = 64,
   tilt = -2,
   flower = true,
+  colour = ink.red,
 }: {
+  colour?: string;
   text: string;
   x: number;
   y: number;
@@ -139,18 +141,19 @@ export function Ribbon({
         style={{
           width: size * 0.5,
           height: size * 1.5,
-          background: ink.red,
+          background: colour,
           clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 100%, 45% 50%)',
           filter: 'brightness(0.85)',
         }}
       />
       <div
         style={{
-          background: ink.red,
+          background: colour,
           color: ink.white,
           fontFamily: fonts.sans,
           fontWeight: 800,
           fontSize: size,
+          whiteSpace: 'nowrap',
           lineHeight: 1,
           padding: `${size * 0.25}px ${pad}px`,
           boxShadow: '0 6px 0 rgba(0,0,0,0.12)',
@@ -383,6 +386,7 @@ export function Bubble({
   colour = ink.text,
   text = ink.text,
   seed = 1,
+  fontSize = 31,
 }: {
   x: number;
   y: number;
@@ -392,6 +396,7 @@ export function Bubble({
   colour?: string;
   text?: string;
   seed?: number;
+  fontSize?: number;
 }) {
   const ring = (s: number, grow: number) => {
     const n = 40;
@@ -436,7 +441,7 @@ export function Bubble({
           padding: '0 64px',
           fontFamily: fonts.sans,
           fontWeight: 500,
-          fontSize: 31,
+          fontSize,
           lineHeight: 1.3,
           color: text,
         }}

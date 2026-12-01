@@ -1,0 +1,25 @@
+# Every tag, once: the test every style must pass (11.4). Uses the art in public/local/ (copied from the game,
+# not in git; missing files draw as placeholders), and a take TF-TEST1 there.
+#   pnpm --filter @trailerforge/shorts frames examples/every-tag.short [--style plain]
+@title Every tag
+@style scrapbook
+@source art = ../public/local
+@source takes = ../public/local/takes
+@shot city = footage TF-TEST1
+
+[city | Every tag] Footage with a title, then a *punch-in*.
+[zoom 0.5,0.55 by=1.6] [circle 0.47,0.5 r=0.3] Zoomed in, with a circle drawn on it.
+[freeze for=1.4] [arrow 0.6,0.45 from=0.82,0.68] [label "Frozen right here" at=0.5,0.3] Frozen, with an arrow and an aside.
+[image art/aerial.jpg move=in | Kusu Island] A full photo with a slow push in.
+[image art/tortoise.jpg fit=contain | The turtle] The same kind of photo as a print on the page.
+[screenshot art/wiki-kusu.png mark=0.0372,0.4435,0.89,0.05 | The source] A real page with the line marked.
+[split image:art/badang.png image:art/kusu-card.png dir=h | Two legends] Two pictures side by side.
+[montage art/badang.png,art/kusu-card.png,art/redhill.png] One, two, three pictures in a row.
+[map singapore pins=kusu | Where it is] A map with a pin on it.
+[stat 0.085 unit=km² | Area] A number that counts up.
+[bars "Singapore 735,Kusu 0.085" unit=km² | Size] Bars to compare two things.
+[colour #1d3557] [cutout art/badang.png at=0.5,0.45 tilt=-5] [box 0.2,0.25,0.6,0.4] A cut out and a box.
+[style plain] [city] The plain style starts from here.
+[image art/aerial.jpg] [circle 0.5,0.55 r=0.2] A plain photo with a plain circle.
+[screenshot art/wiki-kusu.png mark=0.0372,0.4435,0.89,0.05] The same page in the plain style.
+[end for=3 title=Majulah | Play the Prologue free / on Steam]

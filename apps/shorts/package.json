@@ -4,11 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "studio": "remotion studio src/index.ts",
-    "render": "node scripts/render.mjs",
+    "studio": "tsx scripts/render.ts studio",
+    "render": "tsx scripts/render.ts render",
     "short": "tsx scripts/short.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "frames": "tsx scripts/render.ts frames"
   },
   "dependencies": {
     "@fontsource/anton": "^5.3.0",

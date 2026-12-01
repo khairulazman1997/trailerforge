@@ -19,7 +19,8 @@ export type WordTime = { start: number; end: number };
 export type LineTiming = { start: number; end: number; words: WordTime[] };
 
 export type TimedWord = { text: string; emph: boolean; from: number; to: number };
-export type Caption = { line: number; from: number; to: number; words: TimedWord[] };
+// `style` on captions and beats: the look in force where they start (@style, then [style] switches)
+export type Caption = { line: number; from: number; to: number; words: TimedWord[]; style: string };
 export type Beat = {
   kind: Kind;
   args: Readonly<Record<string, ArgValue>>;
@@ -28,11 +29,16 @@ export type Beat = {
   line: number;
   from: number;
   to: number;
+  style: string;
 };
 export type Sound = { name: string; gain: number; at: number; line: number };
 
 export type ShortTimeline = {
   title: string;
+  style: string;
+  // Per-video tweaks of the style's colour and font tokens
+  colours: Record<string, string>;
+  fonts: Record<string, string>;
   fps: number;
   width: number;
   height: number;
@@ -110,6 +116,7 @@ export function buildTimeline(
   const sounds: Sound[] = [];
   let dropFrame: number | undefined;
   let order = 0;
+  const switches: { at: number; style: string }[] = [];
 
   script.lines.forEach((line, i) => {
     const lt = timing[i]!;
@@ -128,6 +135,7 @@ export function buildTimeline(
           from: f(lt.words[k]!.start),
           to: f(lt.words[k]!.end),
         })),
+        style: '',
       });
     }
     for (const { tag, at } of line.tags) {
@@ -136,13 +144,16 @@ export function buildTimeline(
         kind: tag.kind,
         args: tag.args,
         line: tag.line,
+        style: '',
         ...(tag.label ? { label: tag.label } : {}),
         ...(tag.shot ? { shot: tag.shot } : {}),
       };
       const sfx = tag.args['sfx'];
       if (typeof sfx === 'string') sounds.push({ name: sfx, gain: 0, at: f(t0), line: tag.line });
       const role = TAGS[tag.kind].role;
-      if (role === 'sound') {
+      if (role === 'switch') {
+        switches.push({ at: f(t0), style: String(tag.args['name']) });
+      } else if (role === 'sound') {
         const gain = tag.args['gain'];
         sounds.push({
           name: String(tag.args['name']),
@@ -197,8 +208,15 @@ export function buildTimeline(
       warnings.push(`line ${s.line}: [${s.shot ?? s.kind}] is on screen for under 0.4 s`);
 
   const s = script.settings;
+  // The look in force at a frame: @style, then each [style] switch from its word on
+  switches.sort((a, b) => a.at - b.at);
+  const styleAt = (frame: number) => switches.filter((w) => w.at <= frame).at(-1)?.style ?? s.style;
+  for (const x of [...captions, ...kept, ...clipped]) x.style = styleAt(x.from);
   return {
     title: s.title,
+    style: s.style,
+    colours: s.colours,
+    fonts: s.fonts,
     fps,
     width: WIDTH,
     height: HEIGHT,

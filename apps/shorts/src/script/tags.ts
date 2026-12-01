@@ -7,7 +7,7 @@
 // Screens replace what is on screen from their word on; overlays sit on top of the current screen until the end
 // of their line (or `for=`); sounds play once at their word.
 
-export type Role = 'screen' | 'overlay' | 'sound';
+export type Role = 'screen' | 'overlay' | 'sound' | 'switch';
 
 export type ArgType = 'string' | 'number' | 'seconds' | 'point' | 'rect' | 'list' | 'colour';
 
@@ -129,8 +129,8 @@ export const TAGS = {
   end: {
     role: 'screen',
     positional: [],
-    args: { ...common },
-    doc: 'The end card (logo and call to action), usually on a line of its own with for=4.',
+    args: { ...common, logo: { type: 'string' }, title: { type: 'string' } },
+    doc: 'The end card: a logo=image or a title=name, the label as the call to action (eg. [end title=Majulah | Play the Prologue free / on Steam]). Usually on a line of its own with for=4.',
   },
   // Overlays
   cutout: {
@@ -191,6 +191,13 @@ export const TAGS = {
     positional: ['name'],
     args: { ...common, name: src, gain: { type: 'number', min: -40, max: 12 } },
     doc: 'A sound effect on the word: whoosh, pop, impact, riser, ding, or a file in sfx/.',
+  },
+  // Style switches
+  style: {
+    role: 'switch',
+    positional: ['name'],
+    args: { name: src },
+    doc: 'Switches the look from this word on, eg. [style plain] for a stretch of real photos in a scrapbook video.',
   },
 } as const satisfies Record<string, TagSpec>;
 

@@ -224,7 +224,9 @@ export function MarkerCircle({
   seed = 1,
   width = theme.callout.width,
   turns = 1.12,
+  colour = C.red,
 }: {
+  colour?: string;
   x: number;
   y: number;
   r: number;
@@ -256,7 +258,7 @@ export function MarkerCircle({
       <polyline
         points={pts.join(' ')}
         fill="none"
-        stroke={C.red}
+        stroke={colour}
         strokeWidth={width}
         strokeLinecap="round"
         strokeLinejoin="round"

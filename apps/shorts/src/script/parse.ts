@@ -9,6 +9,7 @@
 //   that saw two sailors [cutout cards/kusu.png tilt=-4] shipwrecked at sea,
 //   ^[map singapore to=kusu] It turned itself into an island.  ^ lands the music's drop on this line
 //   [end for=4]                                                a line of tags only is a silent beat
+import { DEFAULT_STYLE, FONT_FAMILIES, isStyleName, STYLE_NAMES } from '../styles/names';
 import { TAGS, isKind, type ArgSpec, type ArgValue, type Kind, type TagSpec } from './tags';
 
 export type ScriptError = { line: number; col: number; message: string };
@@ -40,6 +41,10 @@ export type Settings = {
   // Draft pace, used until the voiceover is timed
   wps: number;
   gap: number;
+  // The look (@style), and per-video tweaks of its colours and fonts (@colour accent=#e4002b, @font title=Anton)
+  style: string;
+  colours: Record<string, string>;
+  fonts: Record<string, string>;
 };
 
 export type Script = {
@@ -50,7 +55,18 @@ export type Script = {
   errors: ScriptError[];
 };
 
-const SETTINGS = ['title', 'voiceover', 'music', 'wps', 'gap', 'source', 'shot'] as const;
+const SETTINGS = [
+  'title',
+  'voiceover',
+  'music',
+  'wps',
+  'gap',
+  'source',
+  'shot',
+  'style',
+  'colour',
+  'font',
+] as const;
 
 type Token = { text: string; key?: string; col: number };
 
@@ -214,7 +230,14 @@ function buildArgs(
 }
 
 export function parseScript(text: string): Script {
-  const settings: Settings = { title: 'Untitled', wps: 2.8, gap: 0.35 };
+  const settings: Settings = {
+    title: 'Untitled',
+    wps: 2.8,
+    gap: 0.35,
+    style: DEFAULT_STYLE,
+    colours: {},
+    fonts: {},
+  };
   const sources: Record<string, string> = {};
   const shotDefs: Record<string, { kind: Kind; args: Record<string, ArgValue>; label?: string }> =
     {};
@@ -266,6 +289,10 @@ export function parseScript(text: string): Script {
       }
       const args = buildArgs(first.text, rest, {}, err);
       if (!args) return null;
+      if (first.text === 'style' && !isStyleName(String(args['name']))) {
+        err(first.col, `no style "${String(args['name'])}" (styles: ${STYLE_NAMES.join(', ')})`);
+        return null;
+      }
       if (label && TAGS[first.text].role !== 'screen')
         err(col, `only screen tags take a | label, not ${first.text}`);
       return { kind: first.text, args, line: n, col: col + 1, ...(label ? { label } : {}) };
@@ -315,6 +342,32 @@ export function parseScript(text: string): Script {
         return;
       }
       if (!value) return err(indent, `@${name} needs a value`);
+      if (name === 'style') {
+        if (!isStyleName(value))
+          return err(indent, `no style "${value}" (styles: ${STYLE_NAMES.join(', ')})`);
+        settings.style = value;
+        return;
+      }
+      if (name === 'colour' || name === 'font') {
+        const t = tokenize(value, indent);
+        for (const tok of t.tokens) {
+          if (tok.key === undefined) {
+            err(
+              tok.col,
+              `@${name} takes name=value, eg. ${name === 'colour' ? '@colour accent=#e4002b' : '@font title="DM Serif Display"'}`,
+            );
+            continue;
+          }
+          if (name === 'colour') {
+            if (!/^#[0-9a-fA-F]{6}$/.test(tok.text))
+              err(tok.col, `${tok.key} must be a colour like #e4002b`);
+            else settings.colours[tok.key] = tok.text.toLowerCase();
+          } else if (!(FONT_FAMILIES as readonly string[]).includes(tok.text))
+            err(tok.col, `font "${tok.text}" is not bundled (fonts: ${FONT_FAMILIES.join(', ')})`);
+          else settings.fonts[tok.key] = tok.text;
+        }
+        return;
+      }
       if (name === 'wps' || name === 'gap') {
         const v = Number(value.replace(/s$/, ''));
         if (!Number.isFinite(v) || v <= 0 || v > (name === 'wps' ? 8 : 3))

@@ -5,12 +5,30 @@ Vertical video-essay shorts (TikTok, Reels, Shorts) made from a plain-text scrip
 ## Commands
 
 ```bash
-pnpm --filter @trailerforge/shorts short check examples/kusu.short     # errors, warnings and the beat sheet
-pnpm --filter @trailerforge/shorts short kinds                         # every tag and its settings
-pnpm --filter @trailerforge/shorts render Short out/kusu.mp4 --script examples/kusu.short
-pnpm --filter @trailerforge/shorts render Short out/f.png --script examples/kusu.short --still 330   # one frame
-pnpm --filter @trailerforge/shorts studio                              # preview in the browser
+pnpm --filter @trailerforge/shorts short check my.short            # errors, warnings and the beat sheet
+pnpm --filter @trailerforge/shorts short kinds                     # every tag and its settings
+pnpm --filter @trailerforge/shorts render my.short [out.mp4]       # the video (--style plain to try another look)
+pnpm --filter @trailerforge/shorts render my.short f.png --still 330   # one frame
+pnpm --filter @trailerforge/shorts frames my.short                 # a contact sheet: every screen and overlay
+pnpm --filter @trailerforge/shorts studio my.short                 # live preview, updates when you save
 ```
+
+In the Studio, open the **Studio** composition and switch on `grid` in its props: a grid in tenths appears, the position under the pointer shows as `x,y`, and a click copies it (eg. `0.42,0.61` for `[circle 0.42,0.61]`).
+
+## Files
+
+Names in tags are looked up next to the script, in `footage/` and `images/` beside it, and in every `@source` folder (`cards/kusu.png` = `kusu.png` in the folder `@source cards = …` names). Extensions are optional. A take code (`TF-5PD62`) or shot spec name finds its newest take (`TF-5PD62_take03.mp4`, or `.mov`, or a `Previews/` copy). A missing file draws as a striped placeholder with its name, so drafts render before every asset exists.
+
+## Styles
+
+`@style scrapbook` (default) or `@style plain` picks the look; `[style plain]` switches from that word on. Every tag works in every style; a style only decides how it looks and moves.
+
+- **scrapbook**: editorial infographic: footage and photos full-bleed under a serif title; pages, stats, screenshots and prints on cream paper with red ribbons; hand-drawn circles, loop arrows and oval asides (`[label]`).
+- **plain**: quiet, real material: full-bleed footage and photos with slow moves, pages with a highlighter, a thin red circle, sentence-case captions.
+
+Tweak one video without a new style: `@colour accent=#e4002b paper=#ffffff` (scrapbook names: paper, green, accent, highlight, text, callout; plain: accent, highlight, callout) and `@font title="DM Serif Display" text=Poppins` (bundled: Montserrat, Anton, Poppins, DM Serif Display). `[end title=Majulah logo=logo.png | Play free / on Steam]` makes the end card.
+
+A style is a folder in `src/styles/<name>/` that overrides parts of the base kit (`src/styles/base.tsx`); add its name to `src/styles/names.ts` and `registry.ts`. `examples/every-tag.short` uses every tag once: `frames examples/every-tag.short --style <name>` must look right before a style is used.
 
 Rendering uses `TFORGE_CHROMIUM` (Chrome's path) when set, else the Playwright Chromium.
 

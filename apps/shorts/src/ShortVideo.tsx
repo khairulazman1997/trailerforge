@@ -1,0 +1,130 @@
+// Draws a short from its timeline: each screen, overlay and caption with the style pack in force where it starts
+// (theme tokens tweaked by the script's @colour / @font), the [zoom] punch-ins handed to the screen's <Zoomable>,
+// the voiceover piece by piece, and in the Studio an optional grid for picking positions.
+import type { ReactNode } from 'react';
+import {
+  AbsoluteFill,
+  Audio,
+  getRemotionEnvironment,
+  Sequence,
+  staticFile,
+  useVideoConfig,
+} from 'remotion';
+import { Picker } from './Picker';
+import type { Beat, ShortTimeline } from './script/timeline';
+import { CameraContext, ThemeContext, type StyleKit } from './styles/contract';
+import { MediaContext, type MediaMap } from './styles/media';
+import { kitFor } from './styles/registry';
+
+export type ShortProps = { timeline: ShortTimeline & { media?: MediaMap }; grid?: boolean };
+
+function Themed({
+  kit,
+  timeline,
+  children,
+}: {
+  kit: StyleKit;
+  timeline: ShortTimeline;
+  children: ReactNode;
+}) {
+  const theme = {
+    colours: { ...kit.theme.colours, ...timeline.colours },
+    fonts: { ...kit.theme.fonts, ...timeline.fonts },
+  };
+  return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
+}
+
+// The take, piece by piece (render.mjs serves it from public/local/voice/)
+export const Voice = ({ timeline }: { timeline: ShortTimeline }) => {
+  const { fps } = useVideoConfig();
+  const v = timeline.voiceover;
+  if (!v) return null;
+  return (
+    <>
+      {v.segments.map((s, k) => (
+        <Sequence
+          key={k}
+          from={s.at}
+          durationInFrames={Math.max(1, Math.round((s.to - s.from) * fps))}
+        >
+          <Audio
+            src={staticFile(v.src)}
+            trimBefore={Math.round(s.from * fps)}
+            trimAfter={Math.round(s.to * fps)}
+          />
+        </Sequence>
+      ))}
+    </>
+  );
+};
+
+export const ShortVideo = ({ timeline, grid }: ShortProps) => {
+  const words = timeline.captions.flatMap((c) => c.words);
+  return (
+    <MediaContext.Provider value={timeline.media ?? {}}>
+      <AbsoluteFill style={{ background: '#000' }}>
+        {timeline.screens.map((s, k) => {
+          const kit = kitFor(s.style);
+          const Screen = kit.screens[s.kind as keyof StyleKit['screens']];
+          const inside = (o: Beat) => o.from >= s.from && o.from < s.to;
+          const rel = (o: Beat): Beat => ({ ...o, from: o.from - s.from, to: o.to - s.from });
+          const zooms = timeline.overlays.filter((o) => o.kind === 'zoom' && inside(o)).map(rel);
+          const freezes = timeline.overlays
+            .filter((o) => o.kind === 'freeze' && inside(o))
+            .map((o) => [o.from - s.from, o.to - s.from] as [number, number]);
+          const said = words
+            .filter((w) => w.from >= s.from && w.from < s.to)
+            .map((w) => ({ ...w, from: w.from - s.from, to: w.to - s.from }));
+          return (
+            <Sequence
+              key={`s${k}`}
+              from={s.from}
+              durationInFrames={s.to - s.from}
+              name={`${s.shot ?? s.kind} (line ${s.line})`}
+            >
+              <Themed kit={kit} timeline={timeline}>
+                <CameraContext.Provider value={{ zooms, frames: kit.zoomFrames }}>
+                  <Screen beat={rel(s)} duration={s.to - s.from} words={said} freezes={freezes} />
+                </CameraContext.Provider>
+              </Themed>
+            </Sequence>
+          );
+        })}
+        {timeline.overlays.map((o, k) => {
+          const kit = kitFor(o.style);
+          const Overlay = kit.overlays[o.kind as keyof StyleKit['overlays']];
+          if (o.kind === 'zoom' || o.kind === 'freeze') return null;
+          return (
+            <Sequence
+              key={`o${k}`}
+              from={o.from}
+              durationInFrames={o.to - o.from}
+              name={`${o.kind} (line ${o.line})`}
+            >
+              <Themed kit={kit} timeline={timeline}>
+                <Overlay beat={{ ...o, from: 0, to: o.to - o.from }} duration={o.to - o.from} />
+              </Themed>
+            </Sequence>
+          );
+        })}
+        {timeline.captions.map((c, k) => {
+          const kit = kitFor(c.style);
+          return (
+            <Sequence
+              key={`c${k}`}
+              from={c.from}
+              durationInFrames={Math.max(1, c.to - c.from)}
+              name={`caption (line ${c.line})`}
+            >
+              <Themed kit={kit} timeline={timeline}>
+                <kit.Caption caption={c} />
+              </Themed>
+            </Sequence>
+          );
+        })}
+        <Voice timeline={timeline} />
+        {grid && getRemotionEnvironment().isStudio && <Picker />}
+      </AbsoluteFill>
+    </MediaContext.Provider>
+  );
+};
