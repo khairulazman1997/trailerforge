@@ -178,7 +178,9 @@ const Footage = ({ beat, duration, freezes }: ScreenProps) => {
   const panel = a['mode'] === 'panel';
   const cx = num(a['cx'], 0.5);
   const play = { start: num(a['start'], 0), speed: num(a['speed'], 1), duration, freezes };
-  const name = str(a['src']);
+  // Until the take is recorded, a still= picture stands in for it
+  const take = str(a['src']);
+  const name = useMedia(take) || !str(a['still']) ? take : str(a['still']);
   return (
     <AbsoluteFill style={{ background: '#000' }}>
       {panel && (

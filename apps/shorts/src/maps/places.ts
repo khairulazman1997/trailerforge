@@ -10,7 +10,8 @@ export type Place = {
   label: string;
   lon: number;
   lat: number;
-  // Ground shown across the frame when the map is on this place, in km
+  // Ground shown across the frame when the map is on this place, in km (islets: wide enough to show the city's
+  // coast too, or the map is just sea)
   span: number;
   kind: PlaceKind;
   // Natural Earth country name, for filling a country's shape
@@ -73,7 +74,7 @@ export const PLACES: Place[] = [
     label: 'Kusu Island',
     lon: 103.8611,
     lat: 1.2228,
-    span: 2.2,
+    span: 9,
     kind: 'islet',
     r: 0.17,
     aliases: ['kusu island', 'pulau tembakul', 'peak island'],
@@ -83,7 +84,7 @@ export const PLACES: Place[] = [
     label: "St John's Island",
     lon: 103.8478,
     lat: 1.22,
-    span: 3,
+    span: 9,
     kind: 'islet',
     r: 0.35,
     aliases: ["st john's island", 'pulau sakijang bendera'],
@@ -93,7 +94,7 @@ export const PLACES: Place[] = [
     label: 'Lazarus Island',
     lon: 103.8556,
     lat: 1.2236,
-    span: 3,
+    span: 9,
     kind: 'islet',
     r: 0.3,
     aliases: ['lazarus island', 'pulau sakijang pelepah'],
@@ -103,7 +104,7 @@ export const PLACES: Place[] = [
     label: "Sisters' Islands",
     lon: 103.834,
     lat: 1.214,
-    span: 2.5,
+    span: 9,
     kind: 'islet',
     r: 0.12,
     aliases: ["sisters' islands", 'sisters islands', 'pulau subar'],

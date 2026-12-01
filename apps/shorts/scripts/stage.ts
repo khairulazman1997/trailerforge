@@ -34,7 +34,7 @@ const AUDIO = ['.wav', '.mp3', '.m4a', '.ogg', '.flac', '.aac'];
 
 // Which arguments of which tags name files
 const MEDIA_ARGS: Record<string, string[]> = {
-  footage: ['src'],
+  footage: ['src', 'still'],
   image: ['src'],
   screenshot: ['src'],
   split: ['a', 'b'],

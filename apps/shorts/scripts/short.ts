@@ -5,15 +5,39 @@
 //   time <file> [--pauses] [--fresh]   times the @voiceover take: Whisper when the model is installed, else the
 //                              pauses; saved as <file>.timing.json and used by check, timeline and render
 //   get-model [--yes]          downloads the speech model once (asks first)
-import { readFileSync, writeFileSync } from 'node:fs';
+//   new <folder>               a new video: <folder>/<name>.short from a template, credits.md, images/, sfx/, vo/
+//   grab <url> --find "text" [--out file.png]   screenshots a real page as a phone shows it, scrolled to the text,
+//                              and prints the [screenshot … mark=…] tag for it
+//   read <file>                the voiceover script to read out: the spoken lines only, numbered
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseScript } from '../src/script/parse';
 import { TAGS } from '../src/script/tags';
 import { buildTimeline } from '../src/script/timeline';
 import { musicPlan } from '../src/sound/mix';
+import { grab } from './grab';
 import { getModel, savedVoice, timeVoice } from './voice';
 
+const NEW_SCRIPT = `# {title}: a short. Check it with: short check, look with: frames, render with: render
+@title {title}
+@style scrapbook
+@voiceover vo/{slug}.wav
+# @music music/track.mp3 drop=12.0
+# @source game = ../../../Assets/Art/Sprites
+
+[colour #1d3557 | {title}] The hook: one surprising line in under two seconds.
+[colour #264653] The second line pays it off.
+^[colour #7f5539] The drop lands here.
+[end for=3 title=Majulah | Play the Prologue free / on Steam]
+`;
+
 const argv = process.argv.slice(2);
+// Options with a value (--find "text") come out first
+const values: Record<string, string> = {};
+for (const name of ['--find', '--out']) {
+  const i = argv.indexOf(name);
+  if (i >= 0) values[name] = argv.splice(i, 2)[1] ?? '';
+}
 const flags = new Set(argv.filter((a) => a.startsWith('--')));
 const [cmd, file, out] = argv.filter((a) => !a.startsWith('--'));
 const usage =
@@ -35,6 +59,49 @@ if (cmd === 'kinds') {
       `[${[kind, pos, named].filter(Boolean).join(' ')}]  (${spec.role})\n    ${spec.doc}\n`,
     );
   }
+  process.exit(0);
+}
+if (cmd === 'new') {
+  if (!file) throw new Error('usage: short new <folder>');
+  const slug = path.basename(path.resolve(file));
+  const target = path.join(file, `${slug}.short`);
+  if (existsSync(target)) throw new Error(`${target} already exists`);
+  for (const d of ['images', 'sfx', 'vo']) mkdirSync(path.join(file, d), { recursive: true });
+  writeFileSync(
+    target,
+    NEW_SCRIPT.replace(/\{title\}/g, slug.replace(/-/g, ' ')).replace(/\{slug\}/g, slug),
+  );
+  writeFileSync(
+    path.join(file, 'credits.md'),
+    `# Sources and credits: ${slug}\n\n| What | Source | Licence / note |\n| --- | --- | --- |\n`,
+  );
+  console.log(`${target}\n${path.join(file, 'credits.md')}`);
+  process.exit(0);
+}
+if (cmd === 'grab') {
+  if (!file || !values['--find'])
+    throw new Error('usage: short grab <url> --find "text on the page" [--out images/page.png]');
+  const out =
+    values['--out'] ??
+    path.join('images', `${new URL(file).pathname.split('/').filter(Boolean).pop() ?? 'page'}.png`);
+  const g = await grab(file, values['--find'], out);
+  console.log(`found: "${g.found}"`);
+  console.log(
+    `[screenshot ${g.file.split(path.sep).join('/')} mark=${g.mark.join(',')} credit="${new URL(file).hostname}"]`,
+  );
+  process.exit(0);
+}
+if (cmd === 'read') {
+  if (!file) throw new Error('usage: short read <file.short>');
+  const s = parseScript(readFileSync(file, 'utf8'));
+  console.log(
+    `${s.settings.title}: read each line, pause about half a second, then the next. Say the line again if you trip; the last take is used.\n`,
+  );
+  s.lines
+    .filter((l) => l.words.length)
+    .forEach((l, k) =>
+      console.log(`${String(k + 1).padStart(2)}. ${l.words.map((w) => w.text).join(' ')}`),
+    );
   process.exit(0);
 }
 if (cmd === 'get-model') {

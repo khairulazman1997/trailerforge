@@ -11,7 +11,14 @@ pnpm --filter @trailerforge/shorts render my.short [out.mp4]       # the video (
 pnpm --filter @trailerforge/shorts render my.short f.png --still 330   # one frame
 pnpm --filter @trailerforge/shorts frames my.short                 # a contact sheet: every screen and overlay
 pnpm --filter @trailerforge/shorts studio my.short                 # live preview, updates when you save
+pnpm --filter @trailerforge/shorts short new /abs/path/my-video    # a new video folder from a template
+pnpm --filter @trailerforge/shorts short grab <url> --find "a sentence on the page" --out /abs/path/images/page.png
+pnpm --filter @trailerforge/shorts short read my.short             # the lines to read for the voiceover
 ```
+
+`grab` screenshots the page as a phone shows it, scrolled to the sentence, and prints the `[screenshot … mark=…]` tag with it highlighted. Commands run inside `apps/shorts`, so give scripts as absolute paths.
+
+**Claude Code**: `/make-short` (`.claude/skills/make-short/SKILL.md`) runs the whole process: brief, sourced facts, script, material, self-checked frames, draft, voice, final. The pilot is `Majulah3D/TrailerShots/Shorts/kusu-turtle/`.
 
 In the Studio, open the **Studio** composition and switch on `grid` in its props: a grid in tenths appears, the position under the pointer shows as `x,y`, and a click copies it (eg. `0.42,0.61` for `[circle 0.42,0.61]`).
 
@@ -99,6 +106,7 @@ Any tag takes `credit="…"`: a small source line in the top corner while it is 
 - `[date "1923"]`: a date stamped on the screen (a rubber stamp in scrapbook).
 - `[stat 18 unit=stalls | Hawker centre]` counts up; `[bars "Singapore: 735; Kusu: 0.085" unit=km²]` compares.
 - `[end title=Majulah logo=logo.png | Play the Prologue free / on Steam]` closes.
+- `[footage TT-KUSU-SCORE still=game/screenshot.png]`: until the take is recorded, the still stands in.
 
 ## Sound
 

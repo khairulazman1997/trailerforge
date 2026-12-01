@@ -57,8 +57,9 @@ export const TAGS = {
       cx: fraction,
       zoom: { type: 'point' },
       by: scale,
+      still: { type: 'string' },
     },
-    doc: 'Game footage (a take code, a shot name or a file in footage/). mode=full crops to 9:16 around cx, panel shows it whole over its blurred self. zoom=x,y by=1.5 pushes in on a point.',
+    doc: 'Game footage (a take code, a shot name or a file in footage/). mode=full crops to 9:16 around cx, panel shows it whole over its blurred self. zoom=x,y by=1.5 pushes in on a point. still=picture stands in until the take is recorded.',
   },
   image: {
     role: 'screen',
