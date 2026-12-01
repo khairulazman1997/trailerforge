@@ -502,6 +502,23 @@ Rough budget: 10.1–10.3, 10.4b–10.4d and 10.7 on Opus, the rest on Sonnet (a
 
 **M10 status (2026-10-29):** 10.1 spike done in the container: **go** (EffectCraft 0.9.2 headless, ProRes 4444 alpha, byte-identical across runs and thread counts, no network, JSON project, templates with values); details and plan adjustments in `docs/spikes/effectcraft.md`. Windows run of the spike script still open. Defaults 1–10 (rewritten after the spike, bundling chosen by the user) confirmed 2026-11-03; task table corrected the same day (10.2 bundles the CLI instead of detecting an installed one, 10.3 uses PNG sequences, 10.5 shows the bundled version). **Update 2026-11-03:** 10.2–10.7 built in the cloud container against a stand-in CLI and a mock model (`pnpm check` and the browser suite green); M10 is complete here except what needs the real EffectCraft or Windows (the pinned zip's sha256, the three `.ectemplate` files, and the checks in `docs/NEXT_SESSION.md` items 1–6).
 
+## Milestone 11 — Shorts kit (TikTok video essays)
+
+Requested 2026-12-01: the full app is too clunky for marketing TikToks. A lean path beside it: **Claude Code makes vertical video-essay shorts end to end** (Game Theory / TheTravelIntern / G&M Explains look: punch-in zooms on game footage, full-screen images and cut-outs, highlighted screenshots, animated maps, count-up stats, word-by-word captions). Nothing in M1–M10 depends on it.
+
+Decisions (user, 2026-12-01): lives in this repo as `apps/shorts` (Remotion, React, rendered headless to 1080x1920 MP4) plus a Claude Code skill `/make-short`; the user records the voiceover; Whisper runs locally for word timing (nothing leaves the machine); mixed footage + image screens are a first-class beat type; real-world images only from the user or public-domain/CC sources with a per-video `credits.md`. Claude Code writes the script, shot specs (Majulah3D `TrailerShots/Specs`), draft, stills check and final render; the user approves the script, records, reviews the draft. Footage lives on the user's Windows PC: built and tested here with placeholders.
+
+| #    | Task                                                                                                                               | Model  |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 11.1 | Remotion scaffold, bundled OFL fonts, headless render on the installed Chromium, still/frame-strip checks                          | Sonnet |
+| 11.2 | Script format (beat tags), parser, schema, draft timing from word counts                                                           | Opus   |
+| 11.3 | Whisper word timing in the Python sidecar; lines and beats aligned to the take                                                     | Opus   |
+| 11.4 | Captions + footage moves + image screens (full-screen, cut-outs, screenshot highlight, split/PiP, freeze callout, montage), sounds | Sonnet |
+| 11.5 | Maps from public-domain data: fly-to camera, pins, labels, routes, region fills                                                    | Opus   |
+| 11.6 | Infographics: count-ups, comparison bars, timeline stamps, end card                                                                | Sonnet |
+| 11.7 | Music under the voice (ducked), TikTok loudness, safe areas clear of TikTok's buttons                                              | Sonnet |
+| 11.8 | `/make-short` skill + pilot video                                                                                                  | Opus   |
+
 ## Potential extensions (not scheduled, not in any milestone)
 
 Ideas recorded so they are not lost. None of these is planned work; do not build them or design around them without the user asking.
