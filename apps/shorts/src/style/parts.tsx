@@ -222,18 +222,22 @@ export function MarkerCircle({
   r,
   progress = 1,
   seed = 1,
+  width = theme.callout.width,
+  turns = 1.12,
 }: {
   x: number;
   y: number;
   r: number;
   progress?: number;
   seed?: number;
+  // Stroke width in pixels, and how far round it goes (1 = just closes, more overshoots)
+  width?: number;
+  turns?: number;
 }) {
   const cx = x * WIDTH;
   const cy = y * HEIGHT;
   const R = r * WIDTH;
   const n = 64;
-  const turns = 1.12;
   const pts: string[] = [];
   for (let k = 0; k <= n; k++) {
     const a = -Math.PI * 0.6 + (k / n) * Math.PI * 2 * turns;
@@ -253,7 +257,7 @@ export function MarkerCircle({
         points={pts.join(' ')}
         fill="none"
         stroke={C.red}
-        strokeWidth={theme.callout.width}
+        strokeWidth={width}
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeDasharray={len}

@@ -2,6 +2,7 @@ import { Composition } from 'remotion';
 import { Draft, type DraftProps } from './Draft';
 import { Hello, type HelloProps } from './Hello';
 import { STYLE_FRAME_COUNT, StyleFrames } from './style/StyleFrames';
+import { STYLE_V2_COUNT, StyleFramesV2 } from './style/StyleFramesV2';
 import { FPS, HEIGHT, WIDTH } from './format';
 import { parseScript } from './script/parse';
 import { buildTimeline } from './script/timeline';
@@ -29,6 +30,14 @@ export const Root = () => (
       height={HEIGHT}
       fps={FPS}
       durationInFrames={STYLE_FRAME_COUNT}
+    />
+    <Composition
+      id="StyleFramesV2"
+      component={StyleFramesV2}
+      width={WIDTH}
+      height={HEIGHT}
+      fps={FPS}
+      durationInFrames={STYLE_V2_COUNT}
     />
     <Composition
       id="Short"
