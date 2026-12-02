@@ -12,6 +12,7 @@ import { bundle } from '@remotion/bundler';
 import { renderMedia, renderStill, selectComposition } from '@remotion/renderer';
 import { resolveTools } from '@trailerforge/media';
 import { normalizeLoudness } from './loudness';
+import { startEditServer } from './edit-server';
 import { appRoot, stage } from './stage';
 
 const argv = process.argv.slice(2);
@@ -40,9 +41,11 @@ async function staged(file: string) {
 async function main() {
   if (cmd === 'studio') {
     if (!target) throw new Error('usage: studio <file.short>');
+    let editUrl = '';
     const write = async () => {
       try {
         const s = await staged(target);
+        Object.assign(s.timeline, { editUrl });
         mkdirSync(path.join(appRoot, 'public/local/studio'), { recursive: true });
         writeFileSync(
           path.join(appRoot, 'public/local/studio/timeline.json'),
@@ -52,6 +55,8 @@ async function main() {
         console.error((e as Error).message);
       }
     };
+    // Drag-to-place writes into the script through a helper on this computer only
+    editUrl = (await startEditServer(path.resolve(target), write)).url;
     await write();
     let timer: NodeJS.Timeout | undefined;
     watch(target, () => {
@@ -59,7 +64,7 @@ async function main() {
       timer = setTimeout(() => void write(), 200);
     });
     console.log(
-      'Open the "Studio" composition; turn on grid in its props to pick positions (click copies x,y).',
+      'Open the "Studio" composition and turn on grid in its props: drag the handles to place things (saved into the script), click elsewhere to copy x,y.',
     );
     spawn('npx', ['remotion', 'studio', 'src/index.ts'], {
       cwd: appRoot,

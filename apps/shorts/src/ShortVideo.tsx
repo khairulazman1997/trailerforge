@@ -10,6 +10,7 @@ import {
   staticFile,
   useVideoConfig,
 } from 'remotion';
+import { Editor } from './Editor';
 import { Picker } from './Picker';
 import type { Beat, ShortTimeline } from './script/timeline';
 import { db, musicPlan, musicVolume, sfxStart, speechRanges } from './sound/mix';
@@ -17,7 +18,11 @@ import { CameraContext, ThemeContext, type StyleKit } from './styles/contract';
 import { MediaContext, type MediaMap } from './styles/media';
 import { kitFor } from './styles/registry';
 
-export type ShortProps = { timeline: ShortTimeline & { media?: MediaMap }; grid?: boolean };
+// `editUrl`: the `studio` command's drag-to-place helper (only in the Studio)
+export type ShortProps = {
+  timeline: ShortTimeline & { media?: MediaMap; editUrl?: string };
+  grid?: boolean;
+};
 
 function Themed({
   kit,
@@ -187,6 +192,9 @@ export const ShortVideo = ({ timeline, grid }: ShortProps) => {
         <Music timeline={timeline} />
         <Effects timeline={timeline} />
         {grid && getRemotionEnvironment().isStudio && <Picker />}
+        {grid && getRemotionEnvironment().isStudio && timeline.editUrl && (
+          <Editor timeline={timeline} editUrl={timeline.editUrl} />
+        )}
       </AbsoluteFill>
     </MediaContext.Provider>
   );

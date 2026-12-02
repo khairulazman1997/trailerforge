@@ -20,7 +20,7 @@ pnpm --filter @trailerforge/shorts short read my.short             # the lines t
 
 **Claude Code**: `/make-short` (`.claude/skills/make-short/SKILL.md`) runs the whole process: brief, sourced facts, script, material, self-checked frames, draft, voice, final. The pilot is `Majulah3D/TrailerShots/Shorts/kusu-turtle/`.
 
-In the Studio, open the **Studio** composition and switch on `grid` in its props: a grid in tenths appears, the position under the pointer shows as `x,y`, and a click copies it (eg. `0.42,0.61` for `[circle 0.42,0.61]`).
+In the Studio, open the **Studio** composition (its `grid` is on): a grid in tenths, the position under the pointer as `x,y` (a click copies it), and **handles on whatever overlay is showing**. Drag them to place things: a cut-out, label, date stamp or zoom point moves; a cut-out's corner resizes it and its top knob tilts it; a circle's white knob sets its radius; an arrow's tip and tail; a box and its corner. Letting go writes the numbers into your `.short` file (only that tag's settings change) and the preview reloads. The writing is done by a small helper the `studio` command starts on this computer only (127.0.0.1).
 
 ## Files
 

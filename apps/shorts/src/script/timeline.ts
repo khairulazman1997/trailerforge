@@ -28,6 +28,8 @@ export type Beat = {
   label?: string;
   shot?: string;
   line: number;
+  // Column of the tag's `[` on its line (drag-to-place edits the tag found there)
+  col: number;
   from: number;
   to: number;
   style: string;
@@ -148,6 +150,7 @@ export function buildTimeline(
         kind: tag.kind,
         args: tag.args,
         line: tag.line,
+        col: tag.col,
         style: '',
         ...(tag.label ? { label: tag.label } : {}),
         ...(tag.shot ? { shot: tag.shot } : {}),
