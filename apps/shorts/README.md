@@ -35,7 +35,14 @@ Names in tags are looked up next to the script, in `footage/` and `images/` besi
 
 Tweak one video without a new style: `@colour accent=#e4002b paper=#ffffff` (scrapbook names: paper, green, accent, highlight, text, callout; plain: accent, highlight, callout) and `@font title="DM Serif Display" text=Poppins` (bundled: Montserrat, Anton, Poppins, DM Serif Display). `[end title=Majulah logo=logo.png | Play free / on Steam]` makes the end card.
 
-A style is a folder in `src/styles/<name>/` that overrides parts of the base kit (`src/styles/base.tsx`); add its name to `src/styles/names.ts` and `registry.ts`. `examples/every-tag.short` uses every tag once: `frames examples/every-tag.short --style <name>` must look right before a style is used.
+A style is a folder in `src/styles/<name>/` that overrides parts of the base kit (`src/styles/base.tsx`). **New styles from screenshots**: the `/new-style` skill (`.claude/skills/new-style/`) builds one from 2–5 reference pictures, with these tools:
+
+````bash
+pnpm --filter @trailerforge/shorts short palette ref1.png ref2.jpg            # colours measured, roles suggested
+pnpm --filter @trailerforge/shorts short fontmatch /abs/title-crop.png --text "Mandai"   # installed open fonts ranked
+pnpm --filter @trailerforge/shorts short new-style heritage-poster            # a pack from the template, registered
+pnpm --filter @trailerforge/shorts short compare /abs/sheet.png ref1.png ref2.jpg --out /abs/compare.png
+``` `examples/every-tag.short` uses every tag once: `frames examples/every-tag.short --style <name>` must look right before a style is used.
 
 Rendering uses `TFORGE_CHROMIUM` (Chrome's path) when set, else the Playwright Chromium.
 
@@ -43,19 +50,22 @@ Rendering uses `TFORGE_CHROMIUM` (Chrome's path) when set, else the Playwright C
 
 One spoken line per line; the captions are the lines word for word. Tags in `[...]` land on the word after them.
 
-```
-# comment
-@title Kusu Island
-@voiceover vo/kusu.wav                 your take (times everything once it's recorded)
-@music title-theme.mp3
-@source cards = ../Majulah3D/Assets/Art/Sprites/Cards   images from a folder: cards/badang.png
-@shot skyline = footage TF-5PD62 start=0.3              a name for a tag you reuse: [skyline]
+````
 
-[skyline | Singapore has / a turtle island] Singapore has an island that used to be a *turtle*.
+# comment
+
+@title Kusu Island
+@voiceover vo/kusu.wav your take (times everything once it's recorded)
+@music title-theme.mp3
+@source cards = ../Majulah3D/Assets/Art/Sprites/Cards images from a folder: cards/badang.png
+@shot skyline = footage TF-5PD62 start=0.3 a name for a tag you reuse: [skyline]
+
+[skyline | Singapore has / a turtle island] Singapore has an island that used to be a _turtle_.
 one [cutout cards/malay.png tilt=-6] Malay, one Chinese.
 ^[map singapore to=kusu] It turned itself into an island.
 [end for=4]
-```
+
+````
 
 - `| text` on a screen tag: big text at the top (`/` breaks the line).
 - `*word*`: emphasised in the captions (also across words: `*square kilometres*`).
@@ -73,7 +83,7 @@ Record the script into the file `@voiceover` names (any format FFmpeg reads), th
 ```bash
 pnpm --filter @trailerforge/shorts short get-model        # once: Whisper base.en (148 MB, MIT), asks first
 pnpm --filter @trailerforge/shorts short time my.short    # times the take, prints a line-by-line report
-```
+````
 
 - With the model, every word is timed (the script is the text, Whisper only says when): ums, ad-libs and misheard names don't matter, and a line said twice uses the last take. Lines it could hardly hear are marked "listen again".
 - Without the model (or with `--pauses`), the pauses between lines are used: read a line, pause, read the next. `VO_MIN_PAUSE` (default 0.3 s) and `VO_NOISE` (-35dB) tune it.

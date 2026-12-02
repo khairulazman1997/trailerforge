@@ -9,6 +9,10 @@
 //   grab <url> --find "text" [--out file.png]   screenshots a real page as a phone shows it, scrolled to the text,
 //                              and prints the [screenshot … mark=…] tag for it
 //   read <file>                the voiceover script to read out: the spoken lines only, numbered
+//   palette <images…>          a look's colours, measured from reference pictures, with suggested roles
+//   fontmatch <crop.png> --text "the words in it" [--fonts "A,B"]   installed open fonts ranked by likeness
+//   compare <sheet.png> <refs…> --out <file.png>   references beside a contact sheet
+//   new-style <name>           a new style pack from the template, registered
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseScript } from '../src/script/parse';
@@ -16,6 +20,7 @@ import { TAGS } from '../src/script/tags';
 import { buildTimeline } from '../src/script/timeline';
 import { musicPlan } from '../src/sound/mix';
 import { grab } from './grab';
+import { compare, fontmatch, newStyle, palette } from './style-tools';
 import { getModel, savedVoice, timeVoice } from './voice';
 
 const NEW_SCRIPT = `# {title}: a short. Check it with: short check, look with: frames, render with: render
@@ -34,7 +39,7 @@ const NEW_SCRIPT = `# {title}: a short. Check it with: short check, look with: f
 const argv = process.argv.slice(2);
 // Options with a value (--find "text") come out first
 const values: Record<string, string> = {};
-for (const name of ['--find', '--out']) {
+for (const name of ['--find', '--out', '--text', '--fonts']) {
   const i = argv.indexOf(name);
   if (i >= 0) values[name] = argv.splice(i, 2)[1] ?? '';
 }
@@ -102,6 +107,52 @@ if (cmd === 'read') {
     .forEach((l, k) =>
       console.log(`${String(k + 1).padStart(2)}. ${l.words.map((w) => w.text).join(' ')}`),
     );
+  process.exit(0);
+}
+const positional = argv.filter((a) => !a.startsWith('--'));
+if (cmd === 'palette') {
+  const files = positional.slice(1);
+  if (!files.length) throw new Error('usage: short palette <image> [more images]');
+  const p = palette(files);
+  for (const sw of p.swatches.filter((x) => x.share >= 0.005))
+    console.log(
+      `${sw.hex}  ${(sw.share * 100).toFixed(1).padStart(5)}%  light ${sw.light.toFixed(2)}  sat ${sw.sat.toFixed(2)}`,
+    );
+  console.log(
+    `\nsuggested: ${Object.entries(p.roles)
+      .map(([k, v]) => `${k} ${v}`)
+      .join(', ')}`,
+  );
+  process.exit(0);
+}
+if (cmd === 'fontmatch') {
+  if (!file || !values['--text'])
+    throw new Error(
+      'usage: short fontmatch <crop.png> --text "the words in the crop" [--fonts "A,B"]',
+    );
+  const ranked = await fontmatch(
+    file,
+    values['--text'],
+    values['--fonts']?.split(',').map((x) => x.trim()),
+  );
+  for (const r of ranked.slice(0, 10))
+    console.log(`${r.score.toFixed(3)}  ${r.family} ${r.weight}  (${r.licence})`);
+  if (!ranked.length)
+    console.log(
+      'no installed open-licence fonts to try: pnpm --filter @trailerforge/shorts add @fontsource/<name>',
+    );
+  process.exit(0);
+}
+if (cmd === 'compare') {
+  const files = positional.slice(1);
+  if (files.length < 2 || !values['--out'])
+    throw new Error('usage: short compare <sheet.png> <ref…> --out <file.png>');
+  console.log(compare(files[0]!, files.slice(1), values['--out']));
+  process.exit(0);
+}
+if (cmd === 'new-style') {
+  if (!file) throw new Error('usage: short new-style <name>');
+  console.log(newStyle(file));
   process.exit(0);
 }
 if (cmd === 'get-model') {
