@@ -307,6 +307,7 @@ export function MapCanvas({
           style={{ clipPath: 'none' }}
         />
       )}
+      {/* A filled place keeps a white label only while the view is close enough for the label to sit on it */}
       {labels.map((p) => {
         const [x, y] = proj([p.lon, p.lat])!;
         if (x < -200 || x > WIDTH + 200 || y < -100 || y > HEIGHT + 100) return null;
@@ -320,7 +321,7 @@ export function MapCanvas({
             fontWeight={700}
             fontSize={38}
             letterSpacing={9}
-            fill={isFilled(p.country ?? p.key) ? '#ffffff' : palette.label}
+            fill={isFilled(p.country ?? p.key) && cam.span < p.span * 2 ? '#ffffff' : palette.label}
           >
             {p.label.toUpperCase()}
           </text>
