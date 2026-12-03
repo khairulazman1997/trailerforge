@@ -19,6 +19,7 @@ import { parseScript } from '../src/script/parse';
 import { TAGS } from '../src/script/tags';
 import { buildTimeline } from '../src/script/timeline';
 import { musicPlan } from '../src/sound/mix';
+import { fromCaller } from './caller';
 import { grab } from './grab';
 import { compare, fontmatch, newStyle, palette } from './style-tools';
 import { getModel, savedVoice, timeVoice } from './voice';
@@ -43,8 +44,13 @@ for (const name of ['--find', '--out', '--text', '--fonts']) {
   const i = argv.indexOf(name);
   if (i >= 0) values[name] = argv.splice(i, 2)[1] ?? '';
 }
+if (values['--out']) values['--out'] = fromCaller(values['--out']);
 const flags = new Set(argv.filter((a) => a.startsWith('--')));
-const [cmd, file, out] = argv.filter((a) => !a.startsWith('--'));
+const positional = argv.filter((a) => !a.startsWith('--'));
+// Every argument after the command is a path (relative to where the command was run), except a style's name
+if (!['kinds', 'new-style', 'get-model'].includes(positional[0] ?? ''))
+  for (let k = 1; k < positional.length; k++) positional[k] = fromCaller(positional[k]!);
+const [cmd, file, out] = positional;
 const usage =
   'usage: short check|timeline|time <file.short> [out.json] | short kinds | short get-model [--yes]';
 
@@ -109,7 +115,6 @@ if (cmd === 'read') {
     );
   process.exit(0);
 }
-const positional = argv.filter((a) => !a.startsWith('--'));
 if (cmd === 'palette') {
   const files = positional.slice(1);
   if (!files.length) throw new Error('usage: short palette <image> [more images]');

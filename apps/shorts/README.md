@@ -16,7 +16,7 @@ pnpm --filter @trailerforge/shorts short grab <url> --find "a sentence on the pa
 pnpm --filter @trailerforge/shorts short read my.short             # the lines to read for the voiceover
 ```
 
-`grab` screenshots the page as a phone shows it, scrolled to the sentence, and prints the `[screenshot … mark=…]` tag with it highlighted. Commands run inside `apps/shorts`, so give scripts as absolute paths.
+`grab` screenshots the page as a phone shows it, scrolled to the sentence, and prints the `[screenshot … mark=…]` tag with it highlighted. Run commands from anywhere with `pnpm -C <trailerforge folder> --filter @trailerforge/shorts …`; paths are relative to where you run them (the trailerforge and game repos can live anywhere).
 
 **Claude Code**: `/make-short` (`.claude/skills/make-short/SKILL.md`) runs the whole process: brief, sourced facts, script, material, self-checked frames, draft, voice, final. The pilot is `Majulah3D/TrailerShots/Shorts/kusu-turtle/`.
 
@@ -57,7 +57,7 @@ One spoken line per line; the captions are the lines word for word. Tags in `[..
 @title Kusu Island
 @voiceover vo/kusu.wav your take (times everything once it's recorded)
 @music title-theme.mp3
-@source cards = ../Majulah3D/Assets/Art/Sprites/Cards images from a folder: cards/badang.png
+@source cards = ../../../Assets/Art/Sprites/Cards images from a folder, relative to the script: cards/badang.png
 @shot skyline = footage TF-5PD62 start=0.3 a name for a tag you reuse: [skyline]
 
 [skyline | Singapore has / a turtle island] Singapore has an island that used to be a _turtle_.

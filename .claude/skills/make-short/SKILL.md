@@ -7,12 +7,12 @@ description: Make a vertical video-essay short (TikTok, Reels, Shorts) for a gam
 
 The Shorts kit (`apps/shorts`, guide in `apps/shorts/README.md`) turns a plain-text script into a 1080×1920 video. You write the script and gather the material; the kit draws, times, mixes and renders it. Work in this order and do not skip the checks: they are how a draft gets to the user without obvious mistakes.
 
-Commands run from the trailerforge repo as `pnpm --filter @trailerforge/shorts <command>`, and that runs in `apps/shorts/`, so **pass absolute paths** to scripts. Below, `S` means `pnpm --filter @trailerforge/shorts`.
+Commands are `pnpm -C <trailerforge> --filter @trailerforge/shorts <command>`, run from anywhere (the video's folder is handiest): paths are taken relative to where you run it, and absolute paths always work. The two repos can live anywhere: never assume one sits next to the other. Find the trailerforge checkout from `TFORGE_REPO` if set, else this skill's own location; find the game repo from `TFORGE_GAME_REPO` if set, else the current working directory if it is one, else ask the user once. Below, `S` means `pnpm -C <trailerforge> --filter @trailerforge/shorts`.
 
 ## 0. Where things live
 
 - A video is a folder: `<game repo>/TrailerShots/Shorts/<slug>/` with `<slug>.short`, `credits.md`, `images/`, `sfx/`, `music/`, `vo/`. Make it with `S short new <abs folder>`.
-- For Majulah the game repo is `Majulah3D` next to this repo. Game art: `Assets/Art/Sprites` (Cabinet Member cards in `Cards/`, menu art in `UI/MainMenu/`, `TutorialScreenshots/`); point a `@source game = …` at it rather than copying files.
+- For Majulah the game repo is the `Majulah3D` checkout (anywhere; see above). Game art: `Assets/Art/Sprites` (Cabinet Member cards in `Cards/`, menu art in `UI/MainMenu/`, `TutorialScreenshots/`); point a `@source game = …` at it rather than copying files.
 - Game footage comes from Trailer Mode: shot specs in `TrailerShots/Specs/<name>.json` (format in `TrailerShots/README.md`), recorded by Unity into the takes folder as `<code>_takeNN.mp4|mov`. The kit finds takes by code.
 
 ## 1. Brief

@@ -11,6 +11,7 @@ import path from 'node:path';
 import { bundle } from '@remotion/bundler';
 import { renderMedia, renderStill, selectComposition } from '@remotion/renderer';
 import { resolveTools } from '@trailerforge/media';
+import { fromCaller } from './caller';
 import { normalizeLoudness } from './loudness';
 import { startEditServer } from './edit-server';
 import { appRoot, stage } from './stage';
@@ -28,7 +29,10 @@ const range = opt('--range')?.split('-').map(Number) as [number, number] | undef
 const gl = (opt('--gl') ?? 'angle') as 'swangle' | 'angle' | 'egl' | 'swiftshader';
 // One tab by default: with two, some frames of a map flight came out as repeated tiles (stills were fine)
 const concurrency = Number(process.env.TFORGE_SHORTS_CONCURRENCY ?? 1);
-const [cmd, target, outArg] = argv;
+const [cmd, rawTarget, rawOut] = argv;
+// A script or output path may be relative to where the command was run; a composition id is not a path
+const target = rawTarget?.endsWith('.short') ? fromCaller(rawTarget) : rawTarget;
+const outArg = rawOut && fromCaller(rawOut);
 const browserExecutable =
   [process.env.TFORGE_CHROMIUM, '/opt/pw-browsers/chromium'].find((p) => p && existsSync(p)) ??
   null;
