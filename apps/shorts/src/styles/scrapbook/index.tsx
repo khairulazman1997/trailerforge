@@ -153,7 +153,8 @@ function DroppedPrint({
       style={{
         position: 'absolute',
         inset: 0,
-        opacity: Math.min(1, e * 2),
+        // A print that opens a screen is already half there on the cut, so the page never flashes empty
+        opacity: Math.min(1, (delay === 0 ? 0.5 : 0) + e * 2),
         transform: `translateY(${(1 - e) * -60}px) rotate(${(1 - e) * tilt}deg)`,
       }}
     >
@@ -202,7 +203,6 @@ const Image = (p: ScreenProps) => {
         y={HEIGHT * 0.47}
         width={WIDTH * 0.78}
         tilt={-3}
-        delay={2}
       />
       <Sparkle x={140} y={560} rotate={-30} />
       <Sparkle x={880} y={1180} rotate={150} />
