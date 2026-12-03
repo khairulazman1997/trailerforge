@@ -1,5 +1,5 @@
 // Rendering commands (run with tsx), Chromium from TFORGE_CHROMIUM or the Playwright copy:
-//   render <file.short> [out.mp4] [--style name] [--still frame]   the video (or one frame as PNG)
+//   render <file.short> [out.mp4] [--style name] [--still frame] [--range a-b] [--gl swangle|angle]
 //   render <CompositionId> [out] [--still frame]                   any other composition (Hello, StyleFrames…)
 //   frames <file.short> [sheet.png] [--style name]                 a contact sheet: every screen at its middle,
 //                                                                  with its line and kind, to check a style
@@ -22,11 +22,17 @@ const opt = (name: string) => {
 };
 const style = opt('--style');
 const still = opt('--still');
+// Frames a-b only (a quick check of one moment)
+const range = opt('--range')?.split('-').map(Number) as [number, number] | undefined;
+// Chromium's GL backend
+const gl = (opt('--gl') ?? 'angle') as 'swangle' | 'angle' | 'egl' | 'swiftshader';
+// One tab by default: with two, some frames of a map flight came out as repeated tiles (stills were fine)
+const concurrency = Number(process.env.TFORGE_SHORTS_CONCURRENCY ?? 1);
 const [cmd, target, outArg] = argv;
 const browserExecutable =
   [process.env.TFORGE_CHROMIUM, '/opt/pw-browsers/chromium'].find((p) => p && existsSync(p)) ??
   null;
-const chromiumOptions = { gl: 'angle' as const };
+const chromiumOptions = { gl };
 
 async function staged(file: string) {
   const s = await stage(file, style ? { style } : {});
@@ -184,7 +190,8 @@ async function main() {
       inputProps,
       browserExecutable,
       chromiumOptions,
-      concurrency: 2,
+      concurrency,
+      ...(range ? { frameRange: range } : {}),
     });
   if (still === undefined) {
     const l = normalizeLoudness(out);

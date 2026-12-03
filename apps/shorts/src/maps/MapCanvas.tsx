@@ -3,6 +3,7 @@
 // outlines from OpenStreetMap (data/maps/detail.json, © OpenStreetMap contributors, ODbL); islets too small for
 // either are dots of land at their real size. Styles pass a palette and draw their own pins and labels.
 import { geoBounds, geoMercator, geoPath, type GeoProjection } from 'd3-geo';
+import { interpolateZoom } from 'd3-interpolate';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import type { ReactNode } from 'react';
 import { Easing, interpolate, useCurrentFrame } from 'remotion';
@@ -53,14 +54,16 @@ const LABEL_H = 56;
 const TITLE_ZONE = 340;
 const labelW = (p: Place) => p.label.length * 27 + 60;
 
-export function placeLabels(pts: { place: Place; x: number; y: number }[]): number[] {
+// `obstacles`: other text already on the map (country names) that labels must also keep off
+export function placeLabels(
+  pts: { place: Place; x: number; y: number }[],
+  obstacles: { x0: number; x1: number; y0: number; y1: number }[] = [],
+): number[] {
   // Labels keep off every pin as well as each other
-  const boxes: { x0: number; x1: number; y0: number; y1: number }[] = pts.map(({ x, y }) => ({
-    x0: x - 24,
-    x1: x + 24,
-    y0: y - 90,
-    y1: y + 8,
-  }));
+  const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [
+    ...pts.map(({ x, y }) => ({ x0: x - 24, x1: x + 24, y0: y - 90, y1: y + 8 })),
+    ...obstacles,
+  ];
   return pts.map(({ place, x, y }) => {
     const w = labelW(place);
     const fits = (ly: number) => {
@@ -87,10 +90,18 @@ const CY = HEIGHT * 0.46;
 
 function projection(lon: number, lat: number, span: number): GeoProjection {
   const scale = (WIDTH * R * Math.cos((lat * Math.PI) / 180)) / span;
-  return geoMercator()
-    .center([lon, lat])
-    .scale(scale)
-    .translate([WIDTH / 2, CY]);
+  return (
+    geoMercator()
+      .center([lon, lat])
+      .scale(scale)
+      .translate([WIDTH / 2, CY])
+      // Geometry clipped to just past the frame: zoomed in, whole coastlines would otherwise run to hundreds of
+      // thousands of pixels, and Chromium then captured some video frames before they were drawn (repeated tiles)
+      .clipExtent([
+        [-200, -200],
+        [WIDTH + 200, HEIGHT + 200],
+      ])
+  );
 }
 
 // Mercator y of a latitude, to move the camera evenly
@@ -115,22 +126,36 @@ export function fitView(base: Place, points: Place[]): Place {
   return { ...base, lon, lat, span };
 }
 
+// The camera's path from one view to another: a smooth zoom-and-pan (van Wijk and Nuij, as in d3-zoom) on the
+// Mercator plane, so it pulls back while it travels and dives in at the end instead of crossing empty sea zoomed in
+export function cameraAt(
+  from: Place,
+  to: Place,
+  t: number,
+): { lon: number; lat: number; span: number } {
+  const deg = Math.PI / 180;
+  // View widths in radians of longitude (the Mercator plane's unit)
+  const width = (p: Place) => p.span / (R * Math.cos(p.lat * deg));
+  const path = interpolateZoom(
+    [from.lon * deg, merc(from.lat), width(from)],
+    [to.lon * deg, merc(to.lat), width(to)],
+  );
+  const [x, y, w] = path(t);
+  const lat = unmerc(y);
+  return { lon: x / deg, lat, span: w * R * Math.cos(lat * deg) };
+}
+
 export function useMapCamera(from: Place, to: Place | undefined, duration: number) {
   const frame = useCurrentFrame();
-  const t = to
-    ? interpolate(frame, [duration * 0.08, duration * 0.62], [0, 1], {
-        extrapolateLeft: 'clamp',
-        extrapolateRight: 'clamp',
-        easing: Easing.inOut(Easing.cubic),
-      })
-    : 1;
-  const b = to ?? from;
-  const lon = from.lon + (b.lon - from.lon) * t;
-  const lat = unmerc(merc(from.lat) + (merc(b.lat) - merc(from.lat)) * t);
-  const span = Math.exp(Math.log(from.span) + (Math.log(b.span) - Math.log(from.span)) * t);
   // How far into the beat the camera has settled (pins and route start then)
   const settle = to ? duration * 0.62 : duration * 0.1;
-  return { lon, lat, span, settle };
+  if (!to) return { lon: from.lon, lat: from.lat, span: from.span, settle };
+  const t = interpolate(frame, [duration * 0.06, duration * 0.62], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+    easing: Easing.inOut(Easing.cubic),
+  });
+  return { ...cameraAt(from, to, t), settle };
 }
 
 // A round distance about a quarter of the frame wide
@@ -332,7 +357,14 @@ export function MapCanvas({
           const [x, y] = proj([p.lon, p.lat])!;
           return { place: p, x, y };
         });
-        const ly = placeLabels(at);
+        // Country names drawn on the map (38 px, spaced letters) are obstacles too
+        const names = labels.map((p) => {
+          const [x, y] = proj([p.lon, p.lat])!;
+          const w = p.label.length * 34;
+          // With room around it: ribbons are tilted and should read as separate
+          return { x0: x - w / 2 - 20, x1: x + w / 2 + 20, y0: y - 60, y1: y + 40 };
+        });
+        const ly = placeLabels(at, names);
         return at.map((a, k) => (
           <g key={a.place.key}>{drawPin({ ...a, t: after - k * 6, ly: ly[k]! })}</g>
         ));

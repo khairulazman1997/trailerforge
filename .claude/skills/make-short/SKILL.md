@@ -17,7 +17,12 @@ Commands run from the trailerforge repo as `pnpm --filter @trailerforge/shorts <
 
 ## 1. Brief
 
-Get, asking only for what is missing: the topic and angle (what the viewer learns, why it is surprising), the game tie-in, length (default 35–50 s), style (`scrapbook` default, `plain` for footage-heavy pieces), call to action (default for Majulah: "Play the Prologue free on Steam"). If the user gave a topic, propose the angle and the hook yourself and move on.
+Get, asking only for what is missing: the topic and angle (what the viewer learns, why it is surprising), the **audience** (`singapore`, `global`, or `both`; ask if unclear, default `both` for marketing pieces), the game tie-in, length (default 35–50 s), style (`scrapbook` default, `plain` for footage-heavy pieces), call to action (default for Majulah: "Play the Prologue free on Steam"). If the user gave a topic, propose the angle and the hook yourself and move on.
+
+**Audience.** One research pass (facts, sources, pictures, `credits.md`) serves every version; each version is its own script in the same folder sharing `images/`: `<slug>.short` for Singapore, `<slug>-global.short` for global. Write the header comment of each saying which it is.
+
+- **singapore**: local knowledge is assumed (places, the Malay Annals, Singlish asides are welcome), the hook is the surprise _within_ what locals know ("you've walked past it…"), hashtags #Singapore #SGhistory #sgtiktok plus the topic.
+- **global**: assume the viewer has never heard of Singapore or the subject. Hook on something they already know (a familiar myth, a world-famous comparison: "Greece had Hercules. Singapore had Badang."), place it in one line with a map that flies in from the region, swap insider terms for plain ones ("a centuries-old royal chronicle", not "the Malay Annals"), lead with the universal hooks (a mystery, a destruction, a record, a national treasure), pitch the game by genre ("a city-builder where Singapore's legends join your cabinet"), keep English simple for non-native viewers. A comparison is framing, never a claim; every fact stays sourced. Hashtags #history #mythology #folklore #didyouknow #citybuilder #indiegame plus the topic. Expect it to run 5–10 s longer: trim the least important line if it passes 55 s.
 
 ## 2. Facts (every claim sourced)
 
@@ -38,6 +43,15 @@ Get, asking only for what is missing: the topic and angle (what the viewer learn
 - `^` on the line where the payoff lands (usually the game reveal) so the music's drop hits there.
 - End with `[end for=3 title=… | call to action]`.
 
+**Polish (what separates an edit from a slideshow):**
+
+- **No picture sits still for more than ~3 s.** The kit already starts every shot with a small settle and adds jump zooms on words to photos and footage held over 3.5 s; for anything else (paper pages, maps, screenshots), change the screen, add an overlay, or split the line.
+- **Frame for the subject.** A `move=in` or zoom must not slice text or a face in half; point `focus=` at the subject (a person, the inscription) and keep `by=` modest (1.2–1.4).
+- **Fill the frame.** Wide or small pictures (drawings, documents) look lost as a small print on an empty page: use them full-bleed with a pan (`move=right focus=…`) unless the print look is the point.
+- **Titles are punctuation, not wallpaper.** A `| title` on the hook, on a chapter change and on the game reveal; not on every screen (a highlighted page or a labelled map already says what it is).
+- **Words never fight words.** Captions must not sit on text-heavy screens' text (the kit keeps screenshots clear; check the frames), and an aside must not land on a title.
+- **Vary the beats.** Mix photo, footage, page, map and infographic; never three screens of the same kind in a row.
+
 ## 4. Material
 
 - **Pages**: `S short grab <url> --find "exact sentence" --out <abs folder>/images/<name>.png` screenshots the page as a phone shows it and prints the `[screenshot … mark=…]` tag with the sentence highlighted. Use the sentence the voice says.
@@ -49,7 +63,7 @@ Get, asking only for what is missing: the topic and angle (what the viewer learn
 ## 5. Check, look, fix (before the user sees anything)
 
 1. `S short check <abs .short>`: no errors; deal with every warning (short screens, cut-short overlays, late music, unknown places).
-2. `S frames <abs .short>`: open the contact sheet image and look at every frame. Fix and repeat (up to three rounds) until:
+2. `S frames <abs .short>`: open the contact sheet image and look at every frame. Then render and look at **motion**: `ffmpeg -i <draft.mp4> -vf "fps=1,scale=180:-1,tile=14x4" -frames:v 1 <sheet.png>` (one frame a second) shows holds, empty map flights and repeated framing the midpoint sheet misses. Fix and repeat (up to three rounds) until:
    - all text is readable and inside the safe area (nothing in the right 160 px or bottom 480 px except captions);
    - labels, pins and stickers do not cover each other or the subject;
    - no striped "missing" placeholders unless the user knows that take is still to be recorded;

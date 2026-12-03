@@ -14,6 +14,7 @@ import { Editor } from './Editor';
 import { Picker } from './Picker';
 import type { Beat, ShortTimeline } from './script/timeline';
 import { db, musicPlan, musicVolume, sfxStart, speechRanges } from './sound/mix';
+import { jumpsFor } from './edit/jumps';
 import { CameraContext, ThemeContext, type StyleKit } from './styles/contract';
 import { MediaContext, type MediaMap } from './styles/media';
 import { kitFor } from './styles/registry';
@@ -123,6 +124,15 @@ const Effects = ({ timeline }: { timeline: ShortTimeline }) => (
   </>
 );
 
+// Where a screen's picture is centred: its focus=, its footage zoom=, else a little above the middle
+const focusOf = (b: Beat): [number, number] => {
+  for (const k of ['focus', 'zoom']) {
+    const v = b.args[k];
+    if (Array.isArray(v) && v.length === 2) return [Number(v[0]), Number(v[1])];
+  }
+  return [0.5, 0.45];
+};
+
 export const ShortVideo = ({ timeline, grid }: ShortProps) => {
   const words = timeline.captions.flatMap((c) => c.words);
   return (
@@ -148,7 +158,19 @@ export const ShortVideo = ({ timeline, grid }: ShortProps) => {
               name={`${s.shot ?? s.kind} (line ${s.line})`}
             >
               <Themed kit={kit} timeline={timeline}>
-                <CameraContext.Provider value={{ zooms, frames: kit.zoomFrames }}>
+                <CameraContext.Provider
+                  value={{
+                    zooms,
+                    frames: kit.zoomFrames,
+                    settle: true,
+                    // Photos and footage held long get jump zooms, centred on their focus
+                    jumps:
+                      s.kind === 'image' || s.kind === 'footage'
+                        ? jumpsFor(s.to - s.from, said)
+                        : [],
+                    origin: focusOf(s),
+                  }}
+                >
                   <Screen beat={rel(s)} duration={s.to - s.from} words={said} freezes={freezes} />
                 </CameraContext.Provider>
                 {typeof s.args['credit'] === 'string' && <Credit text={s.args['credit']} />}

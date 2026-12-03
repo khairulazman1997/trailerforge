@@ -22,6 +22,7 @@ import {
   CameraContext,
   useColour,
   useFont,
+  type Camera,
   type CaptionProps,
   type OverlayProps,
   type ScreenProps,
@@ -63,11 +64,42 @@ export function useProgress(duration: number): number {
 
 // The part of a screen [zoom] punches into (pictures and pages, not titles): each zoom eases in over the style's
 // frames, holds, and eases out as it ends
+// A shot's cut energy: it starts a touch zoomed in and settles (a cut that feels placed, not dropped), and
+// jump zooms break a long hold (each lands with the same small settle)
+const SETTLE_FRAMES = 7;
+const SETTLE_SCALE = 1.06;
+export function cutScale(frame: number, camera: Pick<Camera, 'jumps' | 'settle'>): number {
+  const out = (f: number) =>
+    1 +
+    (SETTLE_SCALE - 1) *
+      (1 - Easing.out(Easing.cubic)(Math.min(1, Math.max(0, f / SETTLE_FRAMES))));
+  let s = camera.settle ? out(frame) : 1;
+  const jump = (camera.jumps ?? []).filter((j) => j.at <= frame).at(-1);
+  if (jump) s = jump.scale * (1 + (out(frame - jump.at) - 1) * 0.5);
+  return s;
+}
+
+// The part of a screen [zoom] punches into (pictures and pages, not titles): each zoom eases in over the style's
+// frames, holds, and eases out as it ends; the cut energy (settle, jump zooms) applies on top
 export function Zoomable({ children }: { children: ReactNode }) {
-  const { zooms, frames } = useContext(CameraContext);
+  const camera = useContext(CameraContext);
+  const { zooms, frames } = camera;
   const frame = useCurrentFrame();
+  const cut = cutScale(frame, camera);
+  const [ox, oy] = camera.origin ?? [0.5, 0.45];
+  const inner = (
+    <AbsoluteFill
+      style={
+        cut !== 1
+          ? { transform: `scale(${cut})`, transformOrigin: `${ox * 100}% ${oy * 100}%` }
+          : {}
+      }
+    >
+      {children}
+    </AbsoluteFill>
+  );
   const z = zooms.find((o) => frame >= o.from && frame < o.to + frames);
-  if (!z) return <AbsoluteFill>{children}</AbsoluteFill>;
+  if (!z) return inner;
   const [x, y] = pt(z.args['at'], [0.5, 0.5]);
   const by = num(z.args['by'], 1.6);
   const ease = {
@@ -86,7 +118,7 @@ export function Zoomable({ children }: { children: ReactNode }) {
         transformOrigin: `${x * 100}% ${y * 100}%`,
       }}
     >
-      {children}
+      {inner}
     </AbsoluteFill>
   );
 }
@@ -241,8 +273,9 @@ export function ScreenshotCard({
   const mark = rect(a['mark']);
   const w = WIDTH - 120;
   const full = m ? (w * m.height) / m.width : w;
-  // A tall page (a phone screenshot) shows a window around the mark, at most 62% of the frame high
-  const h = Math.min(full, HEIGHT * 0.62);
+  // A tall page (a phone screenshot) shows a window around the mark, at most half the frame high, placed in the
+  // upper part so the captions below never sit on its text
+  const h = Math.min(full, HEIGHT * 0.5);
   const centre = mark ? (mark[1] + mark[3] / 2) * full : full / 2;
   const offset = Math.max(0, Math.min(full - h, centre - h / 2));
   const move = interpolate(frame, [0, Math.min(24, duration * 0.4)], [0, 1], {
@@ -255,14 +288,14 @@ export function ScreenshotCard({
     [0, 1],
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
   );
-  // Zoom so the mark fills about 85% of the width, centred at 42% of the height
+  // Zoom so the mark fills about 85% of the width, centred at 36% of the height
   const z = mark ? Math.min(2.4, Math.max(1, 0.85 / mark[2])) : 1;
-  const top = (HEIGHT - h) / 2;
+  const top = Math.max(SAFE.top + 60, HEIGHT * 0.36 - h / 2);
   const mx = mark ? 60 + (mark[0] + mark[2] / 2) * w : WIDTH / 2;
   const my = mark ? top + (mark[1] + mark[3] / 2) * full - offset : HEIGHT / 2;
   const scale = 1 + (z - 1) * move;
   const tx = (WIDTH / 2 - mx) * move;
-  const ty = (HEIGHT * 0.42 - my) * move;
+  const ty = (HEIGHT * 0.36 - my) * move;
   const kind = str(a['style'], 'highlight');
   const colour = markColour ?? '#ffe14d';
   return (

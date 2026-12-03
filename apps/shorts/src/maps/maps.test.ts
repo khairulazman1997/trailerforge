@@ -155,3 +155,23 @@ describe('OpenStreetMap outlines', () => {
     for (const f of d.features) expect(geoArea(f as never)).toBeLessThan(0.001);
   });
 });
+
+describe('map camera', () => {
+  it('pulls back while travelling and lands exactly on the target', async () => {
+    const { cameraAt } = await import('./MapCanvas');
+    const sea = findPlace('southeast-asia')!;
+    const sg = findPlace('singapore')!;
+    expect(cameraAt(sea, sg, 0).span).toBeCloseTo(sea.span, 0);
+    const end = cameraAt(sea, sg, 1);
+    expect(end.lon).toBeCloseTo(sg.lon, 4);
+    expect(end.lat).toBeCloseTo(sg.lat, 4);
+    expect(end.span).toBeCloseTo(sg.span, 1);
+    // Halfway in time the view still shows the target (no zoomed-in crossing of empty sea)
+    for (const t of [0.3, 0.5, 0.7]) {
+      const c = cameraAt(sea, sg, t);
+      expect(Math.abs(c.lon - sg.lon) * 111 * Math.cos((c.lat * Math.PI) / 180)).toBeLessThan(
+        c.span * 0.5,
+      );
+    }
+  });
+});

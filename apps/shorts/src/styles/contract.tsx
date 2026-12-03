@@ -43,7 +43,16 @@ export type StylePack = Omit<Partial<StyleKit>, 'screens' | 'overlays' | 'theme'
 };
 
 // The [zoom] punch-ins of the current screen (relative frames) and the style's ease, for <Zoomable>
-export const CameraContext = createContext<{ zooms: Beat[]; frames: number }>({
+// `jumps`: jump zooms that break up a long hold (relative frame, scale, around `origin`); `settle`: the
+// quick ease-out every shot starts with
+export type Camera = {
+  zooms: Beat[];
+  frames: number;
+  jumps?: { at: number; scale: number }[];
+  origin?: [number, number];
+  settle?: boolean;
+};
+export const CameraContext = createContext<Camera>({
   zooms: [],
   frames: 6,
 });
